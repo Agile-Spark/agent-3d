@@ -1,5 +1,4 @@
-import type { Frame, PlayerCommand, Rate } from "../types/contract";
-import { formatClock } from "./format";
+import type { Frame, PlayerCommand } from "../types/contract";
 
 interface Props {
   frame: Frame;
@@ -52,36 +51,7 @@ export function Controls({ frame, dispatch }: Props) {
         >
           重播
         </button>
-        {([0.5, 1, 2] as Rate[]).map((rate) => (
-          <button
-            key={rate}
-            type="button"
-            disabled={!frame.controls.canChangeRate}
-            aria-pressed={frame.rate === rate}
-            onClick={() => dispatch({ type: "setRate", rate })}
-          >
-            {rate}×
-          </button>
-        ))}
-        <span className="mono text-sm">
-          {formatClock(frame.playheadMs)} / {formatClock(frame.durationMs)}
-        </span>
       </div>
-      <label className="flex items-center gap-3 text-sm">
-        <span>时间轴</span>
-        <input
-          type="range"
-          min={0}
-          max={frame.durationMs}
-          step={1}
-          value={frame.playheadMs}
-          disabled={!frame.controls.canSeek}
-          onChange={(event) =>
-            dispatch({ type: "seek", atMs: Number(event.target.value) })
-          }
-          className="w-full"
-        />
-      </label>
     </footer>
   );
 }

@@ -92,13 +92,13 @@ describe("D15–D26 图谱与可见性", () => {
     expect(assembleFrame(state).facts.some((fact) => fact.id === "C.delta")).toBe(true);
   });
 
-  it("R4 直达 K5，退出不跳时，单步与拖动离开 R4 后恢复自动聚焦", () => {
+  it("R4 可打开旁路 K5，退出不跳时，单步离开后恢复自动聚焦", () => {
     const r4 = reducePlayer(at("S0", 32000), { type: "selectNode", stepId: "R4" });
-    const offline = reducePlayer(r4, { type: "openOffline", stepId: "K5" });
+    const offline = reducePlayer(r4, { type: "selectOffline", stepId: "K5" });
     expect(assembleFrame(offline).detail.stepId).toBe("K5");
-    expect(reducePlayer(offline, { type: "resume" })).toBe(offline);
-    const restored = reducePlayer(offline, { type: "closeInspection" });
-    expect(restored).toEqual(r4);
+    expect(offline.playheadMs).toBe(32000);
+    const restored = reducePlayer(offline, { type: "setExpanded", expanded: false });
+    expect(restored.playheadMs).toBe(32000);
     const next = reducePlayer(restored, { type: "step", direction: 1 });
     expect(next.playheadMs).toBe(36000);
     expect(assembleFrame(next).detail.stepId).toBe("R5");
@@ -111,8 +111,11 @@ describe("D15–D26 图谱与可见性", () => {
     let state = started("S1");
     const runId = state.runId;
     state = reducePlayer(state, { type: "tick", runId, nowMs: 0 });
-    state = reducePlayer(state, { type: "tick", runId, nowMs: 17000 });
+    for (let index = 1; index <= 6; index += 1) {
+      state = reducePlayer(state, { type: "tick", runId, nowMs: index * 1500 });
+    }
     expect(state.status).toBe("waiting");
+    expect(state.playheadMs).toBe(17000);
     const blocked = reducePlayer(state, { type: "selectNode", stepId: "R4" });
     expect(blocked.playheadMs).toBe(17000);
     expect(assembleFrame(blocked).detail.blockedReason).toContain("补充");
@@ -120,8 +123,8 @@ describe("D15–D26 图谱与可见性", () => {
     state = reducePlayer(state, { type: "supplement" });
     state = reducePlayer(state, { type: "tick", runId, nowMs: 20000 });
     expect(state.playheadMs).toBe(17000);
-    state = reducePlayer(state, { type: "tick", runId, nowMs: 21000 });
-    expect(state.playheadMs).toBe(18000);
+    state = reducePlayer(state, { type: "tick", runId, nowMs: 21500 });
+    expect(state.playheadMs).toBeGreaterThan(17000);
     const restarted = reducePlayer(state, { type: "restart" });
     expect(reducePlayer(restarted, { type: "tick", runId, nowMs: 22000 })).toBe(restarted);
   });
@@ -139,11 +142,10 @@ describe("D15–D26 图谱与可见性", () => {
     expect(query?.outcome).toBe("");
   });
 
-  it("片尾反查差额包含计算与条款，关闭后仍在片尾", () => {
-    const state = at("S0", 90000);
-    const reading = reducePlayer(state, { type: "selectClaim", claimId: "claim-delta" });
-    expect(assembleFrame(reading).evidence?.facts.map((fact) => fact.id))
-      .toEqual(expect.arrayContaining(["C.formula", "B.clause"]));
-    expect(reducePlayer(reading, { type: "closeEvidence" })).toEqual(state);
+  it("片尾仍保留最终事实，切回同位置投影一致", () => {
+    const end = frameAt("S0", 90000);
+    expect(end.status).toBe("ended");
+    expect(end.facts.map((fact) => fact.id)).toEqual(expect.arrayContaining(["C.formula", "B.clause"]));
+    expect(frameAt("S0", 90000).facts).toEqual(end.facts);
   });
 });

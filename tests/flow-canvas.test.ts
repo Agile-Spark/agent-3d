@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { ONLINE_STEP_IDS } from "../src/content/steps";
+import { OFFLINE_GROUP } from "../src/content/chain";
+import { assembleFrame } from "../src/player/frame";
+import { createInitialState, reducePlayer } from "../src/player/reducer";
+import { FLOW_POSITIONS } from "../src/ui/flowLayout";
+import { mapFlowEdges, mapFlowNodes, parallelActiveIds } from "../src/ui/flowMap";
+import { at, frameAt } from "./helpers";
+
+describe("完整 React Flow 画布映射", () => {
+  it("一张图覆盖 32 个在线节点、K1–K5 和固定坐标", () => {
+    const frame = assembleFrame(createInitialState("S0"));
+    const nodes = mapFlowNodes(frame);
+    const stepIds = nodes.filter((node) => node.type === "step").map((node) => node.id);
+    expect(stepIds).toEqual(expect.arrayContaining([...ONLINE_STEP_IDS, ...OFFLINE_GROUP.steps]));
+    expect(stepIds).toHaveLength(37);
+    expect(nodes.filter((node) => node.type === "group")).toHaveLength(8);
+    for (const id of [...ONLINE_STEP_IDS, ...OFFLINE_GROUP.steps]) {
+      expect(FLOW_POSITIONS[id]).toEqual(expect.objectContaining({ x: expect.any(Number), y: expect.any(Number) }));
+    }
+    const edges = mapFlowEdges(frame);
+    expect(edges.some((edge) => edge.id === "P4-T1")).toBe(true);
+    expect(edges.some((edge) => edge.id === "P4-R1")).toBe(true);
+    expect(edges.some((edge) => edge.id === "R6-R1")).toBe(true);
+    expect(edges.some((edge) => edge.id === "T3-T3")).toBe(true);
+    expect(edges.some((edge) => edge.id === "M1-V2")).toBe(true);
+    expect(edges.some((edge) => edge.id === "K5-R4")).toBe(true);
+  });
+
+  it("S0 并行停点两节点同时高亮，回退到同一停点映射一致", () => {
+    const at20 = frameAt("S0", 20000);
+    expect(parallelActiveIds(at20).sort()).toEqual(["R1", "T1"]);
+    const nodes = mapFlowNodes(at20).filter((node) => node.type === "step" && node.data.kind === "step");
+    const active = nodes.filter((node) => node.data.kind === "step" && node.data.active).map((node) => node.id).sort();
+    expect(active).toEqual(["R1", "T1"]);
+
+    const target = at("S0", 20000);
+    const replayed = assembleFrame(target);
+    expect(mapFlowNodes(replayed).map((node) => node.id)).toEqual(mapFlowNodes(at20).map((node) => node.id));
+    expect(parallelActiveIds(replayed)).toEqual(parallelActiveIds(at20));
+  });
+
+  it("未走分支只保留条件，不把边标成已走", () => {
+    const s2 = frameAt("S2", 33000);
+    const retrieval = mapFlowEdges(s2).find((edge) => edge.id === "P4-R1");
+    expect(retrieval?.data.taken).toBe(false);
+    expect(retrieval?.data.condition).toContain("检索");
+    const skipped = reducePlayer(at("S2", 20000), { type: "selectNode", stepId: "R1" });
+    expect(assembleFrame(skipped).detail.blockedReason).toBeTruthy();
+    expect(assembleFrame(skipped).detail.output).toBe("—");
+  });
+
+  it("S3 回边与 S4 自环在对应情景可标为已走", () => {
+    const s3 = frameAt("S3", 50000);
+    expect(mapFlowEdges(s3).find((edge) => edge.id === "R6-R1")?.data.taken).toBe(true);
+    const s4 = frameAt("S4", 40000);
+    expect(mapFlowEdges(s4).find((edge) => edge.id === "T3-T3")?.data.taken).toBe(true);
+  });
+
+  it("点节点打开详情，切情景后无旧焦点残留", () => {
+    let state = at("S0", 32000);
+    state = reducePlayer(state, { type: "selectNode", stepId: "T4" });
+    const detail = assembleFrame(state).detail;
+    expect(detail.input.length).toBeGreaterThan(0);
+    expect(detail.action.length).toBeGreaterThan(0);
+    expect(detail.destination.length).toBeGreaterThan(0);
+    state = reducePlayer(state, { type: "selectScenario", scenarioId: "S5" });
+    const next = assembleFrame(state);
+    expect(next.status).toBe("ready");
+    expect(next.focusVisitKey).toBeNull();
+    expect(next.expanded).toBe(false);
+    expect(next.messages).toHaveLength(0);
+  });
+});

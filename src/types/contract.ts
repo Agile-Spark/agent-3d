@@ -397,6 +397,7 @@ export type PlayerCommand =
   | { type: "restart" }
   | { type: "supplement" }
   | { type: "selectNode"; stepId: OnlineStepId; visitKey?: string }
+  | { type: "selectOffline"; stepId: OfflineStepId }
   | { type: "selectClaim"; claimId: string }
   | { type: "closeEvidence" }
   | { type: "openPrinciple" }
@@ -417,10 +418,13 @@ export interface PlayerState {
   rate: Rate;
   expanded: boolean;
   focusVisitKey: string | null;
+  selectedOfflineStepId: OfflineStepId | null;
   manualFocus: boolean;
   evidenceClaimId: string | null;
   inspection: InspectionState | null;
   inspectionReturnStatus: PlayerStatus | null;
   anchorNowMs: number | null;
   anchorPlayheadMs: number;
+  dwellElapsedMs: number;
+  lastTickNowMs: number | null;
 }

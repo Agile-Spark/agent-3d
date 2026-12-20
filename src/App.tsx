@@ -1,28 +1,21 @@
-import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer } from "react";
 import { assembleFrame } from "./player/frame";
 import { createInitialState, reducePlayer } from "./player/reducer";
 import type { PlayerCommand, ScenarioId } from "./types/contract";
-import { ChatPanel } from "./ui/ChatPanel";
 import { Controls } from "./ui/Controls";
 import { DetailPanel } from "./ui/DetailPanel";
 import { GraphPanel } from "./ui/GraphPanel";
+import { SummaryBar } from "./ui/SummaryBar";
 
 export default function App() {
   const [state, rawDispatch] = useReducer(reducePlayer, undefined, () =>
     createInitialState("S0"),
   );
   const frame = useMemo(() => assembleFrame(state), [state]);
-  const [summaryOpen, setSummaryOpen] = useState(false);
 
-  const dispatch = useCallback(
-    (command: PlayerCommand) => {
-      if (command.type === "setRate" && state.status === "playing") {
-        rawDispatch({ type: "tick", nowMs: performance.now(), runId: state.runId });
-      }
-      rawDispatch(command);
-    },
-    [state.runId, state.status],
-  );
+  const dispatch = useCallback((command: PlayerCommand) => {
+    rawDispatch(command);
+  }, []);
 
   useEffect(() => {
     if (state.status !== "playing") {
@@ -35,7 +28,7 @@ export default function App() {
     };
     frameId = window.requestAnimationFrame(loop);
     return () => window.cancelAnimationFrame(frameId);
-  }, [state.status, state.runId, state.rate]);
+  }, [state.status, state.runId]);
 
   useEffect(() => {
     const onHide = () => {
@@ -52,26 +45,16 @@ export default function App() {
       if (event.key !== "Escape") {
         return;
       }
-      if (frame.evidence) {
-        dispatch({ type: "closeEvidence" });
-        return;
-      }
-      if (frame.inspection) {
-        dispatch({ type: "closeInspection" });
-        return;
-      }
       if (frame.expanded) {
         dispatch({ type: "setExpanded", expanded: false });
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [dispatch, frame.evidence, frame.expanded, frame.inspection]);
-
-  const inside = frame.expanded || Boolean(frame.inspection);
+  }, [dispatch, frame.expanded]);
 
   return (
-    <div className={`app-shell ${inside ? "is-inside" : ""} ${frame.status !== "ready" ? "is-running" : ""}`}>
+    <div className={`app-shell ${frame.status !== "ready" ? "is-running" : ""}`}>
       <header className="site-header">
         <div>
           <p className="eyebrow">企业问答 AGENT</p>
@@ -96,7 +79,6 @@ export default function App() {
           </select>
         </label>
         <span className="badge-sim">模拟演示</span>
-        {frame.scene.principle ? <span className="badge-principle">原理示意</span> : null}
         <button type="button" className="ghost" onClick={() => dispatch({ type: "restart" })}>
           重新开始
         </button>
@@ -116,16 +98,11 @@ export default function App() {
         ))}
       </div>
 
-      {inside ? (
-        <button type="button" className="summary-toggle" onClick={() => setSummaryOpen((open) => !open)}>
-          {summaryOpen ? "收起问题与已交付断言" : "展开问题与已交付断言"}
-        </button>
-      ) : null}
+      <SummaryBar frame={frame} />
 
-      <div className={`workspace ${inside && !summaryOpen ? "compact-side" : ""}`}>
-        <ChatPanel frame={frame} dispatch={dispatch} />
+      <div className="workspace">
         <GraphPanel key={frame.runId} frame={frame} dispatch={dispatch} />
-        <DetailPanel frame={frame} />
+        <DetailPanel frame={frame} dispatch={dispatch} />
       </div>
 
       {frame.status === "ended" ? (
@@ -147,7 +124,7 @@ export default function App() {
       ) : null}
 
       <Controls frame={frame} dispatch={dispatch} />
-      <p className="footnote">刷新后回到预设首屏，不保存业务数据。原理数值均为示意。</p>
+      <p className="footnote">刷新后回到预设首屏，不保存业务数据。本页为模拟演示。</p>
     </div>
   );
 }

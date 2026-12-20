@@ -185,8 +185,8 @@ function detailFor(
   focusKey: string | null,
   projectionOutputReady: (visit: Visit) => boolean,
 ): DetailView {
-  if (state.inspection?.mode === "offline") {
-    const id = OFFLINE_STEP_IDS[state.inspection.stepIndex] ?? "K1";
+  if (state.selectedOfflineStepId || state.inspection?.mode === "offline") {
+    const id = state.selectedOfflineStepId ?? OFFLINE_STEP_IDS[state.inspection?.stepIndex ?? 0] ?? "K1";
     const step = STEPS[id];
     return {
       visitKey: null,
@@ -198,7 +198,7 @@ function detailFor(
       output: step.output,
       destination: step.destination,
       stateChanges: step.stateChanges,
-      status: "active",
+      status: "done",
       localProgress: 1,
       blockedReason: null,
       outputReady: true,
@@ -285,7 +285,7 @@ function evidenceFor(state: PlayerState, projection: ReturnType<typeof project>)
 }
 
 function sceneKind(state: PlayerState, plan: Plan, focusKey: string | null): SceneKind {
-  if (state.inspection?.mode === "offline") {
+  if (state.selectedOfflineStepId || state.inspection?.mode === "offline") {
     return "offline";
   }
   if (state.inspection?.mode === "principle") {
@@ -372,16 +372,20 @@ export function assembleFrame(state: PlayerState): Frame {
 
   const projection = project(plan, state.playheadMs);
   const autoFocus = pickAutoFocus(plan, state.playheadMs);
-  const focusVisitKey = state.manualFocus ? state.focusVisitKey : autoFocus;
+  const focusVisitKey = state.selectedOfflineStepId
+    ? null
+    : state.manualFocus
+      ? state.focusVisitKey
+      : autoFocus;
   const visits = plan.visits.map((visit) =>
     toVisitView(visit, state.playheadMs, state.status === "waiting", plan.waitPoint?.atMs),
   );
   const focusVisit = plan.visits.find((visit) => visit.key === focusVisitKey);
   const principleSteps =
-    state.inspection?.mode === "offline"
+    state.selectedOfflineStepId || state.inspection?.mode === "offline"
       ? OFFLINE_STEP_IDS.map((id) => STEPS[id].title)
       : (focusVisit && STEPS[focusVisit.stepId].principleSteps) || [];
-  const principle = Boolean(state.inspection);
+  const principle = Boolean(state.inspection) && !state.selectedOfflineStepId;
   const evidence = evidenceFor(state, projection);
   const waiting = state.status === "waiting";
   const ended = state.status === "ended";
@@ -433,10 +437,10 @@ export function assembleFrame(state: PlayerState): Frame {
       canPause: state.status === "playing",
       canResume: state.status === "paused" && !principle && !evidence,
       canStep: !waiting && !principle,
-      canSeek: !principle,
+      canSeek: false,
       canReplay: true,
       canSupplement: waiting && !principle,
-      canChangeRate: !principle,
+      canChangeRate: false,
     },
     focusVisitKey,
     inspection: state.inspection,
