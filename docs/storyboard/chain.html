@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>企业问答 Agent · 全链路交互图谱</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#162e38;--line:#cedbdc;--accent:#007569;--paper:#fff;--muted:#506570}
+body{margin:0;background:#f4f6f4;color:var(--ink);font:15px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main,header{max-width:1510px;margin:auto;padding:0 3.4vw}
+a{color:inherit;text-decoration:none}
+a:hover,summary:hover{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+:is(a,summary):focus-visible{outline:3px solid #da6925;outline-offset:3px}
+header,.bar,.lane,.nav,.links,.intro,.pair,summary{display:flex;align-items:center;gap:12px}
+header{height:66px}h1{margin:0;font-size:20px}header small{margin-left:auto;letter-spacing:.03em;color:var(--muted)}
+header b{padding:3px 10px;color:#086258;background:#dbede6;border-radius:6px;font-size:12px}
+.intro{justify-content:space-between;padding:12px 18px;background:var(--ink);color:white;border-radius:12px 12px 0 0;font-size:14px}
+.intro a{border-bottom:1px dashed #75e1c4;color:#a3efd6;font-weight:600}
+.intro span{margin-right:12px;color:#bbcecf;font-size:13px}
+.graph{position:relative;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr;align-items:center;background:radial-gradient(#d2dcdb .8px,transparent 1px) 0 0/14px 14px,#fbfcfb;border:1px solid var(--line);border-top:none;border-radius:0 0 12px 12px;height:200px}
+.graph svg{position:absolute;width:100%;height:100%;pointer-events:none}
+.graph a{isolation:isolate;grid-row:1/3;width:77%;margin:auto;display:block;border-radius:10px;background:white;border:1px solid var(--line);border-top:3px solid var(--c);padding:11px 0;text-align:center;box-shadow:0 3px 6px #1838410b}
+.graph a:nth-of-type(3){grid-area:1/3}.graph a:nth-of-type(4){grid-area:2/3}
+.graph a:hover,.chain a:hover,.links a:hover,.nav a:hover{border-color:var(--c);color:var(--c);text-decoration:none;box-shadow:0 0 0 2px var(--c)}
+.graph b{font-size:16px}.graph small{display:block;color:var(--id,var(--muted));margin-top:4px}
+i{font:600 12px/1.4 ui-monospace,monospace;color:var(--id,var(--c));margin-right:7px}
+.bar,.links,.nav{justify-content:space-between;flex-wrap:wrap}
+.bar{margin:20px 0 12px}.bar strong{font-size:17px}.bar span,.nav span{font-size:13px;color:var(--muted)}.back{color:#00685c;font-weight:bold}
+.lane{gap:0;min-height:48px;border-top:1px solid #dee6e4;padding:6px 0}
+.lane>strong{width:158px;flex-shrink:0;font-size:14px;color:var(--c)}
+.chain{flex:1;display:flex;align-items:center;gap:21px}
+.chain a,.links a,.nav a{background:white;border:1px solid var(--line);border-radius:7px;padding:6px 10px;display:inline-block;font-size:14px;font-weight:550}
+.chain a{position:relative;text-align:center;flex:1;max-width:180px;padding:6px 0}
+.chain a+a:before{content:'→';color:#728588;font-weight:500;position:absolute;left:-21px;width:20px;pointer-events:none}
+.lane.K{margin-top:6px;border-top:1px dashed #9cabab}
+article,body:has(article:target) .home,body:has(article:target) .lane,body:not(:has(article:target)) .inside{display:none}
+article:target{display:block;scroll-margin-top:100vh}
+.I{--c:#475e75}body:has(article.I:target) .lane.I{display:flex}
+.P{--c:#865318}body:has(article.P:target) .lane.P{display:flex}
+.T{--c:#1760ac}body:has(article.T:target) .lane.T{display:flex}
+.R{--c:#067361}body:has(article.R:target) .lane.R{display:flex}
+.M{--c:#ab531e}body:has(article.M:target) .lane.M{display:flex}
+.G{--c:#6749aa}body:has(article.G:target) .lane.G{display:flex}
+.V{--c:#1a5858}body:has(article.V:target) .lane.V{display:flex}
+.K{--c:#586778}body:has(article.K:target) .lane.K{display:flex}
+body:has(article.I:target) .graph .I,
+body:has(article.P:target) .graph .P,
+body:has(article.T:target) .graph .T,
+body:has(article.R:target) .graph .R,
+body:has(article.M:target) .graph .M,
+body:has(article.G:target) .graph .G,
+body:has(article.V:target) .graph .V,
+body:has(article.K:target) .graph .K,
+body:has(#I1:target) .chain [href="#I1"],
+body:has(#I2:target) .chain [href="#I2"],
+body:has(#I3:target) .chain [href="#I3"],
+body:has(#P1:target) .chain [href="#P1"],
+body:has(#P2:target) .chain [href="#P2"],
+body:has(#P3:target) .chain [href="#P3"],
+body:has(#P4:target) .chain [href="#P4"],
+body:has(#T1:target) .chain [href="#T1"],
+body:has(#T2:target) .chain [href="#T2"],
+body:has(#T3:target) .chain [href="#T3"],
+body:has(#T4:target) .chain [href="#T4"],
+body:has(#R1:target) .chain [href="#R1"],
+body:has(#R2:target) .chain [href="#R2"],
+body:has(#R3:target) .chain [href="#R3"],
+body:has(#R4:target) .chain [href="#R4"],
+body:has(#R5:target) .chain [href="#R5"],
+body:has(#R6:target) .chain [href="#R6"],
+body:has(#M1:target) .chain [href="#M1"],
+body:has(#M2:target) .chain [href="#M2"],
+body:has(#M3:target) .chain [href="#M3"],
+body:has(#M4:target) .chain [href="#M4"],
+body:has(#G1:target) .chain [href="#G1"],
+body:has(#G2:target) .chain [href="#G2"],
+body:has(#G3:target) .chain [href="#G3"],
+body:has(#G4:target) .chain [href="#G4"],
+body:has(#G5:target) .chain [href="#G5"],
+body:has(#G6:target) .chain [href="#G6"],
+body:has(#G7:target) .chain [href="#G7"],
+body:has(#G8:target) .chain [href="#G8"],
+body:has(#V1:target) .chain [href="#V1"],
+body:has(#V2:target) .chain [href="#V2"],
+body:has(#V3:target) .chain [href="#V3"],
+body:has(#K1:target) .chain [href="#K1"],
+body:has(#K2:target) .chain [href="#K2"],
+body:has(#K3:target) .chain [href="#K3"],
+body:has(#K4:target) .chain [href="#K4"],
+body:has(#K5:target) .chain [href="#K5"],
+.graph a:active{--id:white;background:var(--c);border-color:var(--c);color:white;box-shadow:0 0 0 3px #ffffff,0 0 0 4px var(--c)}
+.graph a:not(:hover){text-decoration:none}
+section{background:white;border:1px solid var(--line);border-radius:12px;margin-top:12px;padding:18px 22px}
+h2{margin:0;font-size:19px}h2 i{font-size:17px}.nav{margin-bottom:16px}.nav span{margin-left:8px;font-weight:400}
+.flow{display:grid;grid-template-columns:1fr 2.4fr 1fr;align-items:center;gap:28px}
+.port,.logic{border-radius:9px;background:#f2f6f6;padding:14px;min-height:123px;align-content:center;position:relative}
+.port:last-child{background:color-mix(in srgb,var(--c) 7%,white)}.port label,.logic label{display:block;font-size:12px;font-weight:bold;letter-spacing:.1em;color:var(--c);margin-bottom:8px}
+.port b{font-size:17px}.port p{margin:5px 0 0;color:#415661;font-size:14px}
+.logic{background:#f9faf9;border:1px dashed #becdca}
+.ops,.fork{display:flex;align-items:stretch;justify-content:center;gap:21px}
+.ops>div{flex:1;position:relative;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.ops b{background:white;border:1px solid #d4dedf;padding:9px 5px;border-radius:6px;text-align:center;font-size:14px;font-weight:550}
+.flow>div+div:before,.ops>div+div:before{content:'→';position:absolute;left:-29px;width:28px;color:#688186;top:50%;transform:translateY(-50%);text-align:center;font:18px monospace}
+.ops>div+div:before{left:-21px;width:21px;font-size:14px}.ops .fork b{border-left:3px solid var(--c)}
+details{border-top:1px solid #e1e9e7;margin-top:16px;padding-top:12px;font-size:14px}summary{cursor:pointer;font-weight:600;color:var(--c)}summary:before{content:'＋'}details[open] summary:before{content:'−'}details p{margin:8px 0 0;line-height:1.8}
+.links{padding:14px 0 24px}.links a{color:var(--c)}.pair{gap:8px;flex-wrap:wrap}.nav a{font-size:13px}
+.matrix{font:13px/1.6 monospace;margin-top:8px;display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:3px}.matrix span{background:#eef3f2;border-radius:3px}.matrix .lit{background:var(--c);color:white}
+@media(min-width:901px){
+body:has(article:target) header{height:54px}
+body:has(article:target) .graph{height:130px}
+body:has(article:target) .graph a{padding:9px 0}
+body:has(article:target) .graph small{display:none}
+.bar.inside{margin:10px 0 6px}
+section{margin-top:6px;padding:14px 18px}.nav{margin-bottom:12px}.links{padding:12px 0}
+}
+@media(max-width:1150px){.graph a{width:82%}.graph b{font-size:14px}.graph small{font-size:12px}.lane>strong{width:130px}.chain a{font-size:13px}.chain i{display:block;margin:auto}.chain a+a:before{top:30%}.flow{grid-template-columns:1fr 2fr 1fr}.ops{flex-wrap:wrap}.ops>div{min-width:65px}}
+@media(max-width:900px){main,header{padding:0 14px}.intro,.bar,.nav,.links{align-items:flex-start;flex-direction:column;gap:7px}header{height:auto;min-height:56px;flex-wrap:wrap;gap:6px;padding-block:10px}h1{font-size:16px}header small{font-size:12px}header svg{width:26px}.graph{height:auto;padding:12px;grid-template-columns:1fr 1fr;grid-template-rows:auto;gap:22px 8px}.graph svg{display:none}.graph a,.graph a:nth-of-type(n){grid-area:auto/1/auto/3;width:100%;padding:6px;position:relative}.graph a:nth-of-type(3){grid-column:1}.graph a:nth-of-type(4){grid-column:2}.graph a:not(:last-child):after{content:'↓';position:absolute;color:#597575;top:100%;width:20px;left:calc(50% - 10px)}.graph a:nth-of-type(2):after{content:'↙　同时查证　↘';font-size:12px;left:0;width:100%}.graph small{display:inline;margin-left:8px}.graph a:nth-of-type(3) small,.graph a:nth-of-type(4) small{display:block;margin:0}
+body:has(article:target) .graph{display:flex;gap:6px;flex-wrap:wrap}body:has(article:target) .graph a{width:auto;flex:auto;padding:5px 9px}body:has(article:target) .graph a:after,body:has(article:target) .graph small{display:none}
+.lane{align-items:flex-start;flex-direction:column;gap:8px;padding-block:10px}.chain{flex-wrap:wrap;gap:8px;width:100%}.chain a{flex:1 1 22%;padding:6px 2px}.chain a+a:before{content:none}.bar{margin:12px 0 6px}.flow{display:flex;flex-direction:column;gap:24px;align-items:stretch}.port,.logic{min-height:0;padding:12px}.flow>div+div:before{content:'↓';top:-13px;left:calc(50% - 14px)}section{padding:12px}.ops{flex-direction:column}.ops>div+div:before{content:'↓';top:-11px;left:calc(50% - 10px)}.ops .fork{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}.nav a,.links a{font-size:13px}.nav span{display:block;margin:4px 0}.intro{padding:10px}.intro span{margin-right:6px}article:target{scroll-margin-top:60px}.bar.inside{position:sticky;top:0;z-index:2;background:#f4f6f4;padding:8px 0}.bar.inside span{display:none}.links{flex-direction:row}.back{padding:3px 6px}}
+</style>
+<body id="overview">
+<header><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#123c3f"/><path d="M7 18 H12 Q14 18 16 13 T22 9 H28 M12 18 Q14 18 16 23 T22 27 H28" stroke="#89e2c6" fill="none" stroke-width="2"/><g fill="white"><circle cx="8" cy="18" r="3"/><circle cx="27" cy="9" r="3"/><circle cx="27" cy="27" r="3"/></g></svg><h1>企业问答 Agent · 执行图谱</h1><b>模拟演示</b><small>原理示意　/　S0 已完成 · 90 秒　/　交互设计稿</small></header>
+<main>
+<div class="intro"><div><span>问题</span>我的出差申请 TR-042 批了吗？上海酒店每晚 <a href="#I1">650 元</a>，超标吗？</div><div><span>回复溯源</span><a href="#T4">已通过</a>　标准 <a href="#R6">600 元</a>　每晚超出 <a href="#M3">50 元</a></div></div>
+<nav class="graph" aria-label="全链路，选择分组进入首节点">
+<svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="arrow" markerWidth="5" markerHeight="6" refX="4.5" refY="3" orient="auto"><path d="M0 0L5 3 0 6Z" fill="#608284"/></marker></defs>
+<g fill="none" stroke="#749699" stroke-width="2" marker-end="url(#arrow)"><path d="M170 100H221"/><path d="M370 100H390Q400 100 400 90V60Q400 50 410 50H421"/><path d="M370 100H390Q400 100 400 110V140Q400 150 410 150H421"/><path d="M570 50H590Q600 50 600 60V90Q600 100 610 100H621"/><path d="M570 150H590Q600 150 600 140V110Q600 100 610 100H621"/><path d="M770 100H821"/><path d="M970 100H1021"/></g></svg>
+<a class="I" href="#I1"><i>01</i><b>接收问题</b><small>问题 ＋ 会话</small></a>
+<a class="P" href="#P1"><i>02</i><b>识别与路由</b><small>拆成两项任务</small></a>
+<a class="T" href="#T1"><i>03A</i><b>查询单据</b><small>32 秒 · 已通过</small></a>
+<a class="R" href="#R1"><i>03B</i><b>检索制度</b><small>45 秒 · 600 元</small></a>
+<a class="M" href="#M1"><i>04</i><b>合并与计算</b><small>650 − 600 = 50</small></a>
+<a class="G" href="#G1"><i>05</i><b>生成草稿</b><small>逐枚生成文字</small></a>
+<a class="V" href="#V1"><i>06</i><b>核验与回复</b><small>核对三处断言</small></a>
+</nav>
+<div class="bar home"><strong>全景 · 32 个在线节点</strong><span>点任意节点拆开看。03A 与 03B 同时执行，离线建库不计入主链。</span></div>
+<div class="bar inside"><a class="back" href="#overview">↖ 返回全景</a><span>上图切换分组，下方沿连线查看节点内部。查看不会重新执行。</span></div>
+<nav class="lane I" aria-label="接收问题"><strong>01　接收问题</strong><div class="chain">
+<a href="#I1"><i>I1</i>发送问题</a>
+<a href="#I2"><i>I2</i>校验文本</a>
+<a href="#I3"><i>I3</i>读取会话</a>
+</div></nav>
+<nav class="lane P" aria-label="识别与路由"><strong>02　识别与路由</strong><div class="chain">
+<a href="#P1"><i>P1</i>识别意图</a>
+<a href="#P2"><i>P2</i>提取条件</a>
+<a href="#P3"><i>P3</i>检查前提</a>
+<a href="#P4"><i>P4</i>选择路径</a>
+</div></nav>
+<nav class="lane T" aria-label="查询单据"><strong>03A　查询单据</strong><div class="chain">
+<a href="#T1"><i>T1</i>选择工具</a>
+<a href="#T2"><i>T2</i>资源授权</a>
+<a href="#T3"><i>T3</i>查询记录</a>
+<a href="#T4"><i>T4</i>整理字段</a>
+</div></nav>
+<nav class="lane R" aria-label="检索制度"><strong>03B　检索制度</strong><div class="chain">
+<a href="#R1"><i>R1</i>构建查询</a>
+<a href="#R2"><i>R2</i>限定范围</a>
+<a href="#R3"><i>R3</i>查询向量</a>
+<a href="#R4"><i>R4</i>双路召回</a>
+<a href="#R5"><i>R5</i>合并去重</a>
+<a href="#R6"><i>R6</i>重排选证</a>
+</div></nav>
+<nav class="lane M" aria-label="合并与计算"><strong>04　合并与计算</strong><div class="chain">
+<a href="#M1"><i>M1</i>等待汇合</a>
+<a href="#M2"><i>M2</i>核对口径</a>
+<a href="#M3"><i>M3</i>计算差额</a>
+<a href="#M4"><i>M4</i>组装上下文</a>
+</div></nav>
+<nav class="lane G" aria-label="生成草稿"><strong>05　生成草稿</strong><div class="chain">
+<a href="#G1"><i>G1</i>分词编码</a>
+<a href="#G2"><i>G2</i>词向量</a>
+<a href="#G3"><i>G3</i>投影 QKV</a>
+<a href="#G4"><i>G4</i>因果注意力</a>
+<a href="#G5"><i>G5</i>层内计算</a>
+<a href="#G6"><i>G6</i>预测候选</a>
+<a href="#G7"><i>G7</i>选取回填</a>
+<a href="#G8"><i>G8</i>停止还原</a>
+</div></nav>
+<nav class="lane V" aria-label="核验与回复"><strong>06　核验与回复</strong><div class="chain">
+<a href="#V1"><i>V1</i>核验字段</a>
+<a href="#V2"><i>V2</i>分句交付</a>
+<a href="#V3"><i>V3</i>追溯来源</a>
+</div></nav>
+<nav class="lane K" aria-label="离线建库"><strong>＋　离线建库</strong><div class="chain">
+<a href="#K1"><i>K1</i>导入版本</a>
+<a href="#K2"><i>K2</i>条款切片</a>
+<a href="#K3"><i>K3</i>标注范围</a>
+<a href="#K4"><i>K4</i>向量编码</a>
+<a href="#K5"><i>K5</i>建双索引</a>
+</div></nav>
+
+<article class="I" id="I1" tabindex="-1" aria-label="I1 发送问题">
+<section>
+<div class="nav"><h2><i>I1</i>发送问题<span>接收问题　/　0–3 秒</span></h2><div class="pair"><a href="#V3">关联记录 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>接收员工原句</b><p>我的出差申请 TR-042 批了吗？上海酒店每晚 650 元，超标吗？</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>建立运行</b></div><div><b>绑定本轮请求</b></div></div></div>
+<div class="port"><label>输出</label><b>保留原文 U</b><p>下游可以清理文本，但要保留原报价供最终查证。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>每次重播产生新的运行编号。旧运行中的消息不跟随新请求。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#overview">↖ 全景</a></div><div class="pair"><a href="#I2">I2 校验文本 →</a></div></nav>
+</article>
+
+<article class="I" id="I2" tabindex="-1" aria-label="I2 校验文本">
+<section>
+<div class="nav"><h2><i>I2</i>校验文本<span>接收问题　/　3–5 秒</span></h2><div class="pair"></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>原始输入 U</b><p>保留文字和标点</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>去首尾空白</b></div><div><b>检查长度 &gt; 0</b></div></div></div>
+<div class="port"><label>输出</label><b>可处理的文本</b><p>本次没有多余空白，原句不变。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>空白输入会在此停止，不送入识别与路由。原文仍由 U 保留。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#I1">← I1 发送问题</a></div><div class="pair"><a href="#I3">I3 读取会话 →</a></div></nav>
+</article>
+
+<article class="I" id="I3" tabindex="-1" aria-label="I3 读取会话">
+<section>
+<div class="nav"><h2><i>I3</i>读取会话<span>接收问题　/　5–8 秒</span></h2><div class="pair"><a href="#T2">单据授权 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>独立的会话信息</b><p>虚构企业甲 · 普通员工</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div class="fork"><b>读取企业和员工类别</b><b>取得单据和制度范围</b></div><div><b>绑定到请求</b></div></div></div>
+<div class="port"><label>输出</label><b>会话 S</b><p>本人单据可读，企业公开制度可读。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>身份来自会话，不从提问推断。这里得到的是可读范围，不代表对某张单据已授权。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#I2">← I2 校验文本</a></div><div class="pair"><a href="#P1">P1 识别意图 →</a></div></nav>
+</article>
+
+<article class="P" id="P1" tabindex="-1" aria-label="P1 识别意图">
+<section>
+<div class="nav"><h2><i>P1</i>识别意图<span>识别与路由　/　8–11 秒</span></h2><div class="pair"><a href="#I1">查看原句 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>员工原话 U</b><p>批了吗？ ／ 超标吗？</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>定位两个问句</b></div><div class="fork"><b>批了吗 → 查审批</b><b>超标吗 → 比标准</b></div></div></div>
+<div class="port"><label>输出</label><b>两个任务</b><p>查记录与查标准需要不同来源。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>先拆任务再提取参数。只问审批时不创建标准比较任务。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#I3">← I3 读取会话</a></div><div class="pair"><a href="#P2">P2 提取条件 →</a></div></nav>
+</article>
+
+<article class="P" id="P2" tabindex="-1" aria-label="P2 提取条件">
+<section>
+<div class="nav"><h2><i>P2</i>提取条件<span>识别与路由　/　11–14 秒</span></h2><div class="pair"><a href="#R1">查询构建 ↗</a><a href="#M3">报价去向 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>U 原文 ＋ S 会话</b><p>TR-042、上海、650 元来自问题；普通员工来自会话。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div class="fork"><b>审批 → TR-042</b><b>住宿 → 上海、普通员工</b></div><div><b>报价单独留给计算</b></div></div></div>
+<div class="port"><label>输出</label><b>两组参数＋报价</b><p>单号不给检索，650 元不作为查询词。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>检索需要地点、人群、类别和计价周期。报价只用于后续同口径比较。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#P1">← P1 识别意图</a></div><div class="pair"><a href="#P3">P3 检查前提 →</a></div></nav>
+</article>
+
+<article class="P" id="P3" tabindex="-1" aria-label="P3 检查前提">
+<section>
+<div class="nav"><h2><i>P3</i>检查前提<span>识别与路由　/　14–17 秒</span></h2><div class="pair"><a href="#T2">资源授权 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>参数与功能范围</b><p>审批和制度两项任务</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>检查必要参数</b></div><div><b>核对功能范围</b></div><div><b>缺项则追问</b></div></div></div>
+<div class="port"><label>输出</label><b>任务可执行</b><p>单号已填，制度查询条件齐全。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>缺单号时停在这里等待补充。功能可用不代表有权查看指定单据，具体归属由 T2 判断。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#P2">← P2 提取条件</a></div><div class="pair"><a href="#P4">P4 选择路径 →</a></div></nav>
+</article>
+
+<article class="P" id="P4" tabindex="-1" aria-label="P4 选择路径">
+<section>
+<div class="nav"><h2><i>P4</i>选择路径<span>识别与路由　/　17–20 秒</span></h2><div class="pair"><a href="#M1">汇合条件 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>可执行任务集</b><p>审批状态＋住宿标准</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div class="fork"><b>需要审批？ → 工具</b><b>需要比较？ → 检索</b></div><div><b>各写独立结果</b></div></div></div>
+<div class="port"><label>输出</label><b>两路并行</b><p>20 秒同时派出，等待集合为 {工具，检索}。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>检索条件不依赖审批结果。只选择一条支路时，汇合口不会等待未选择的一路。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#P3">← P3 检查前提</a></div><div class="pair"><a href="#T1">T1 选择工具 →</a><a href="#R1">R1 构建查询 →</a></div></nav>
+</article>
+
+<article class="T" id="T1" tabindex="-1" aria-label="T1 选择工具">
+<section>
+<div class="nav"><h2><i>T1</i>选择工具<span>查询单据　/　20–22 秒</span></h2><div class="pair"></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>审批查询</b><p>单号 TR-042</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>匹配查出差申请</b></div><div><b>仅绑定只读动作</b></div><div><b>填入单号</b></div></div></div>
+<div class="port"><label>输出</label><b>只读请求</b><p>查出差申请（TR-042），等待授权。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>匹配依据是任务类型，不允许出现创建、修改等写操作。此时还没有读取记录。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#P4">← P4 选择路径</a></div><div class="pair"><a href="#T2">T2 资源授权 →</a></div></nav>
+</article>
+
+<article class="T" id="T2" tabindex="-1" aria-label="T2 资源授权">
+<section>
+<div class="nav"><h2><i>T2</i>资源授权<span>查询单据　/　22–25 秒</span></h2><div class="pair"><a href="#I3">读取会话 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>S ＋ 请求单号</b><p>企业甲，限本人单据</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>检查企业边界</b></div><div><b>核对本人范围</b></div><div><b>授权门放行</b></div></div></div>
+<div class="port"><label>输出</label><b>允许只读</b><p>目标在本人的可读范围内。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>拒绝时直接汇合，不调用查询，不重试，也不确认他人的申请是否存在。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#T1">← T1 选择工具</a></div><div class="pair"><a href="#T3">T3 查询记录 →</a></div></nav>
+</article>
+
+<article class="T" id="T3" tabindex="-1" aria-label="T3 查询记录">
+<section>
+<div class="nav"><h2><i>T3</i>查询记录<span>查询单据　/　25–30 秒</span></h2><div class="pair"></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>已授权只读请求</b><p>第 1 次 · TR-042</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>发送单号</b></div><div><b>模拟差旅系统</b></div><div><b>接收返回字段</b></div></div></div>
+<div class="port"><label>输出</label><b>原始记录</b><p>TR-042 · 上海 · 已通过</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>区分请求与响应。若超时，仅本节点自环重试一次；再次超时则没有可用的审批状态。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#T2">← T2 资源授权</a></div><div class="pair"><a href="#T4">T4 整理字段 →</a></div></nav>
+</article>
+
+<article class="T" id="T4" tabindex="-1" aria-label="T4 整理字段">
+<section>
+<div class="nav"><h2><i>T4</i>整理字段<span>查询单据　/　30–32 秒</span></h2><div class="pair"><a href="#R4">同时在做什么 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>差旅系统返回</b><p>单号、目的地、审批状态</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>核对响应单号</b></div><div><b>保留必要字段</b></div><div><b>标记来源</b></div></div></div>
+<div class="port"><label>输出</label><b>A · 已通过</b><p>32 秒确认本人申请 TR-042 通过，等待制度。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>这不能证明酒店支出已获批。此时 R4 仍在召回，不能提前发出完整答复。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#T3">← T3 查询记录</a></div><div class="pair"><a href="#M1">M1 等待汇合 →</a></div></nav>
+</article>
+
+<article class="R" id="R1" tabindex="-1" aria-label="R1 构建查询">
+<section>
+<div class="nav"><h2><i>R1</i>构建查询<span>检索制度　/　20–23 秒</span></h2><div class="pair"><a href="#P2">条件来源 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>制度判断参数</b><p>上海、住宿、普通员工、每晚</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>保留适用条件</b></div><div><b>移除单号与报价</b></div><div><b>补充检索目标</b></div></div></div>
+<div class="port"><label>输出</label><b>查询文本</b><p>普通员工 上海 住宿 每晚 上限</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>过滤单号可以避免业务标识干扰制度匹配；用户报价不是标准答案。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#P4">← P4 选择路径</a></div><div class="pair"><a href="#R2">R2 限定范围 →</a></div></nav>
+</article>
+
+<article class="R" id="R2" tabindex="-1" aria-label="R2 限定范围">
+<section>
+<div class="nav"><h2><i>R2</i>限定范围<span>检索制度　/　23–26 秒</span></h2><div class="pair"><a href="#K3">离线标注 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>S ＋ 业务日期</b><p>本企业可读的制度版本</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>企业相符</b></div><div><b>具备读取权限</b></div><div><b>生效期覆盖业务日期</b></div></div></div>
+<div class="port"><label>输出</label><b>可检索集合</b><p>两条召回路径共用同一过滤范围。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>范围取交集。重查只允许改写查询词，不能绕过权限或生效日期。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#R1">← R1 构建查询</a></div><div class="pair"><a href="#R3">R3 查询向量 →</a></div></nav>
+</article>
+
+<article class="R" id="R3" tabindex="-1" aria-label="R3 查询向量">
+<section>
+<div class="nav"><h2><i>R3</i>查询向量<span>检索制度　/　26–31 秒</span></h2><div class="pair"><a href="#G2">对照生成向量 ↗</a><a href="#K4">片段向量 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>查询词序列</b><p>普通员工 · 上海 · 住宿 · 每晚 · 上限</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>切成 Token</b></div><div><b>编码各位置</b></div><div><b>池化为一个向量</b></div></div></div>
+<div class="port"><label>输出</label><b>一个查询向量 q</b><p>用于与候选片段向量比对。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>这是检索表示，形状示意为 n × d → 1 × d。生成侧 G2 则保留每个位置的向量，二者不是同一次编码。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#R2">← R2 限定范围</a></div><div class="pair"><a href="#R4">R4 双路召回 →</a></div></nav>
+</article>
+
+<article class="R" id="R4" tabindex="-1" aria-label="R4 双路召回">
+<section>
+<div class="nav"><h2><i>R4</i>双路召回<span>检索制度　/　31–36 秒</span></h2><div class="pair"><a href="#K1">知识从哪里来？ ↗</a><a href="#K5">查看双索引 ↗</a><a href="#T4">并行单据 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>q ＋ 关键词</b><p>同一个授权范围，两种查找方式。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div class="fork"><b>向量索引 → 语义近邻</b><b>关键词索引 → 字面命中</b></div><div><b>各自保留片段标识</b></div></div><div class="matrix"><span>召回方式</span><span>上海交通</span><span>上海住宿</span><span>北京住宿</span><span>语义排名</span><span>1</span><span>2</span><span>3</span><span>关键词</span><span class="lit">命中</span><span class="lit">命中</span><span>未命中</span></div></div>
+<div class="port"><label>输出</label><b>两份候选列表</b><p>语义 3 项，关键词 2 项；同一片段可被两路找到。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>语义顺序：上海交通、上海住宿、北京住宿。关键词命中上海住宿和上海交通。投影点距不是最终名次。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#R3">← R3 查询向量</a></div><div class="pair"><a href="#R5">R5 合并去重 →</a></div></nav>
+</article>
+
+<article class="R" id="R5" tabindex="-1" aria-label="R5 合并去重">
+<section>
+<div class="nav"><h2><i>R5</i>合并去重<span>检索制度　/　36–40 秒</span></h2><div class="pair"></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>两路共 5 次命中</b><p>语义 3 项 ＋ 关键词 2 项</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>按片段标识分组</b></div><div><b>合并命中通道</b></div><div><b>保留每个唯一片段</b></div></div></div>
+<div class="port"><label>输出</label><b>3 个不同候选</b><p>上海住宿、上海交通、北京住宿。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>同一片段被两路找到只保留一份，来源通道都保留。不同城市的住宿条款不是重复项。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#R4">← R4 双路召回</a></div><div class="pair"><a href="#R6">R6 重排选证 →</a></div></nav>
+</article>
+
+<article class="R" id="R6" tabindex="-1" aria-label="R6 重排选证">
+<section>
+<div class="nav"><h2><i>R6</i>重排选证<span>检索制度　/　40–45 秒</span></h2><div class="pair"><a href="#M3">用于差额 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>3 个不同片段</b><p>语义第一名是上海交通，并非所需条款。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>城市相符？</b></div><div><b>类别和人群相符？</b></div><div><b>保留适用原句</b></div></div></div>
+<div class="port"><label>输出</label><b>B · v3 §4.2</b><p>普通员工在上海住宿，标准上限为每人每晚 600 元。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>上海交通类别不符，北京住宿城市不符。只把《差旅管理办法》演示版 v3 的适用条款及出处传给下游。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#R5">← R5 合并去重</a></div><div class="pair"><a href="#M1">M1 等待汇合 →</a></div></nav>
+</article>
+
+<article class="M" id="M1" tabindex="-1" aria-label="M1 等待汇合">
+<section>
+<div class="nav"><h2><i>M1</i>等待汇合<span>合并与计算　/　45–47 秒</span></h2><div class="pair"><a href="#P4">分支依据 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>已选分支集合</b><p>工具和检索都必须有终态。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div class="fork"><b>32 秒 · A 已到</b><b>45 秒 · B 已到</b></div><div><b>全部结束才放行</b></div></div></div>
+<div class="port"><label>输出</label><b>A ＋ B</b><p>45 秒开始汇合；当前没有未解决项。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>汇合只等已选分支，失败也算终态但不产生成功事实。只命中 A 时不能凭空生成 B。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#T4">← T4 整理字段</a><a href="#R6">← R6 重排选证</a></div><div class="pair"><a href="#M2">M2 核对口径 →</a></div></nav>
+</article>
+
+<article class="M" id="M2" tabindex="-1" aria-label="M2 核对口径">
+<section>
+<div class="nav"><h2><i>M2</i>核对口径<span>合并与计算　/　47–50 秒</span></h2><div class="pair"><a href="#R6">适用条款 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>U ＋ S ＋ B</b><p>报价和制度必须能直接比较。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>上海 · 普通员工</b></div><div><b>一人 · 一晚</b></div><div><b>人民币 · 元</b></div></div></div>
+<div class="port"><label>输出</label><b>可以比较</b><p>650 元和 600 元适用口径相同。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>任一适用条件不一致，或缺少制度上限，就不执行减法。缺值不等于零。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#M1">← M1 等待汇合</a></div><div class="pair"><a href="#M3">M3 计算差额 →</a></div></nav>
+</article>
+
+<article class="M" id="M3" tabindex="-1" aria-label="M3 计算差额">
+<section>
+<div class="nav"><h2><i>M3</i>计算差额<span>合并与计算　/　50–53 秒</span></h2><div class="pair"><a href="#I1">原始报价 ↗</a><a href="#R6">制度原句 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>报价与标准</b><p>已通过 M2 的适用性检查。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div class="fork"><b>U · 报价 650 元</b><b>B · 上限 600 元</b></div><div><b>650 − 600 = 50</b></div><div><b>正数 → 超出</b></div></div></div>
+<div class="port"><label>输出</label><b>C · 超出 50 元</b><p>每人每晚超出 50 元，由规则计算。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>差值为零时不超标。模型只引用计算结果，不替代运算，也不推断能否报销。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#M2">← M2 核对口径</a></div><div class="pair"><a href="#M4">M4 组装上下文 →</a></div></nav>
+</article>
+
+<article class="M" id="M4" tabindex="-1" aria-label="M4 组装上下文">
+<section>
+<div class="nav"><h2><i>M4</i>组装上下文<span>合并与计算　/　53–56 秒</span></h2><div class="pair"><a href="#T4">审批记录 ↗</a><a href="#R6">制度原句 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>可用事实与问题</b><p>A 审批、B 条款、C 差额</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>附加回答约束</b></div><div><b>绑定事实与来源</b></div><div><b>标明缺失项</b></div></div></div>
+<div class="port"><label>输出</label><b>带来源的上下文</b><p>包含条款原文，不传检索点图坐标。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>只传递回答所需的授权材料。缺少证据时要明确指出，不能把无关条款当作依据。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#M3">← M3 计算差额</a></div><div class="pair"><a href="#G1">G1 分词编码 →</a></div></nav>
+</article>
+
+<article class="G" id="G1" tabindex="-1" aria-label="G1 分词编码">
+<section>
+<div class="nav"><h2><i>G1</i>分词编码<span>生成草稿　/　56–59 秒</span></h2><div class="pair"></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>上下文局部片段</b><p>示例窗口：每晚 600 元</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>切分文本</b></div><div><b>每晚 · 600 · 元</b></div><div><b>映射词表 ID</b></div></div></div>
+<div class="port"><label>输出</label><b>ID 序列</b><p>1042 · 600 · 318（示意）</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>Token 不等于单个汉字。这里聚焦一个片段，完整上下文并没有被删成三个词。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#M4">← M4 组装上下文</a></div><div class="pair"><a href="#G2">G2 词向量 →</a></div></nav>
+</article>
+
+<article class="G" id="G2" tabindex="-1" aria-label="G2 词向量">
+<section>
+<div class="nav"><h2><i>G2</i>词向量<span>生成草稿　/　59–61 秒</span></h2><div class="pair"><a href="#R3">对照检索向量 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>输入 ID 序列</b><p>1042 · 600 · 318</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>按 ID 查嵌入表</b></div><div class="fork"><b>每晚 → 向量 1</b><b>600 → 向量 2</b><b>元 → 向量 3</b></div></div></div>
+<div class="port"><label>输出</label><b>逐位置表示</b><p>3 个 Token 对应 3 条向量，不池化。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>示意第 2 条向量为 [0.33, 0.18, −0.27, 0.64]。检索侧 R3 使用一个聚合向量找文档。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#G1">← G1 分词编码</a></div><div class="pair"><a href="#G3">G3 投影 QKV →</a></div></nav>
+</article>
+
+<article class="G" id="G3" tabindex="-1" aria-label="G3 投影 QKV">
+<section>
+<div class="nav"><h2><i>G3</i>投影 QKV<span>生成草稿　/　61–63 秒</span></h2><div class="pair"></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>逐位置表示 X</b><p>带有位置关系的模型表示</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>归一化</b></div><div class="fork"><b>Q = X′ Wq</b><b>K = X′ Wk</b><b>V = X′ Wv</b></div></div></div>
+<div class="port"><label>输出</label><b>三组表示</b><p>Q 与 K 计算相关性，V 提供待汇总内容。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>X′ 表示归一化后的输入。这里的 Q 是注意力的查询表示，不是传给知识库的检索请求。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#G2">← G2 词向量</a></div><div class="pair"><a href="#G4">G4 因果注意力 →</a></div></nav>
+</article>
+
+<article class="G" id="G4" tabindex="-1" aria-label="G4 因果注意力">
+<section>
+<div class="nav"><h2><i>G4</i>因果注意力<span>生成草稿　/　63–67 秒</span></h2><div class="pair"></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>第 2 个位置</b><p>示意序列：每晚 · 600 · 元</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>QKᵀ ÷ √d</b></div><div><b>遮住未来列</b></div><div><b>Softmax</b></div><div><b>加权汇总 V</b></div></div><div class="matrix"><span class="">位置</span><span class="">每晚</span><span class="">600</span><span class="">元</span><span class="">每晚</span><span class="">1.00</span><span class="">遮住</span><span class="">遮住</span><span class="lit">600</span><span class="lit">0.41</span><span class="lit">0.59</span><span class="lit">遮住</span><span class="">元</span><span class="">0.18</span><span class="">0.35</span><span class="">0.47</span></div></div>
+<div class="port"><label>输出</label><b>当前位置表示</b><p>0.41 V₁ + 0.59 V₂；未来位置权重为 0。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>矩阵按行看。先遮住未来，再对可见位置归一化。权重只为演示计算，不是事实证据。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#G3">← G3 投影 QKV</a></div><div class="pair"><a href="#G5">G5 层内计算 →</a></div></nav>
+</article>
+
+<article class="G" id="G5" tabindex="-1" aria-label="G5 层内计算">
+<section>
+<div class="nav"><h2><i>G5</i>层内计算<span>生成草稿　/　67–69 秒</span></h2><div class="pair"></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>各头注意力结果</b><p>保留原始输入 X 作为残差。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>多头合并与投影</b></div><div><b>加回 X 得 Y</b></div><div><b>归一化与前馈</b></div><div><b>加回 Y</b></div></div></div>
+<div class="port"><label>输出</label><b>更新后的表示</b><p>继续传入下一层；末层结果用于预测。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>一个示例层：Y = X + 投影(多头结果)，输出 = Y + 前馈(归一化(Y))。不在每层直接输出文字。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#G4">← G4 因果注意力</a></div><div class="pair"><a href="#G6">G6 预测候选 →</a></div></nav>
+</article>
+
+<article class="G" id="G6" tabindex="-1" aria-label="G6 预测候选">
+<section>
+<div class="nav"><h2><i>G6</i>预测候选<span>生成草稿　/　69–71 秒</span></h2><div class="pair"></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>末位置表示</b><p>取最后一层的末位置。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>最终归一化</b></div><div><b>投影到词表</b></div><div><b>分数转概率</b></div></div></div>
+<div class="port"><label>输出</label><b>下一枚候选</b><p>示意前缀「超出」：50 占 61%，60 占 14%，其他占 25%。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>概率表示在当前前缀下预测某个 Token 的倾向，不是对最终答案正确率的评分。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#G5">← G5 层内计算</a></div><div class="pair"><a href="#G7">G7 选取回填 →</a></div></nav>
+</article>
+
+<article class="G" id="G7" tabindex="-1" aria-label="G7 选取回填">
+<section>
+<div class="nav"><h2><i>G7</i>选取回填<span>生成草稿　/　71–76 秒</span></h2><div class="pair"><a href="#G6">回看预测 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>前缀「超出」</b><p>预填充结束，已有上下文的 K 和 V 可复用。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>第 1 轮追加 50</b></div><div><b>前缀变为「超出 50」</b></div><div><b>再预测并追加「元」</b></div></div></div>
+<div class="port"><label>输出</label><b>超出 50 元</b><p>已有前缀不计为新增，两轮各写入一枚。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>第一轮挑选 50，第二轮由新前缀得到元 74%、块 8%、其他 18%。复用历史 K 和 V，只为新位置续算。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#G6">← G6 预测候选</a></div><div class="pair"><a href="#G8">G8 停止还原 →</a></div></nav>
+</article>
+
+<article class="G" id="G8" tabindex="-1" aria-label="G8 停止还原">
+<section>
+<div class="nav"><h2><i>G8</i>停止还原<span>生成草稿　/　76–78 秒</span></h2><div class="pair"></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>已生成的序列</b><p>局部慢放结束，其余轮次略过。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>检查停止条件</b></div><div><b>解码为文本</b></div><div><b>标注完整性</b></div></div></div>
+<div class="port"><label>输出</label><b>待核验草稿</b><p>还未交付给员工。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>遇到结束标记可以正常结束；因长度上限停止的草稿须标明不完整，不能按成功交付。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#G7">← G7 选取回填</a></div><div class="pair"><a href="#V1">V1 核验字段 →</a></div></nav>
+</article>
+
+<article class="V" id="V1" tabindex="-1" aria-label="V1 核验字段">
+<section>
+<div class="nav"><h2><i>V1</i>核验字段<span>核验与回复　/　78–82 秒</span></h2><div class="pair"><a href="#T4">查 A ↗</a><a href="#R6">查 B ↗</a><a href="#M3">查 C ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>待核验草稿</b><p>完整性和授权范围必须同时满足。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div class="fork"><b>单号与状态 ↔ A</b><b>条款与单位 ↔ B</b><b>每晚差额 ↔ C</b></div><div><b>逐项一致才放行</b></div></div></div>
+<div class="port"><label>输出</label><b>通过核验</b><p>本次所有字段都有依据。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>任一字段不一致，丢弃草稿并以已核对事实填充模板。这里只核验预设字段，并非通用纠错。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#G8">← G8 停止还原</a></div><div class="pair"><a href="#V2">V2 分句交付 →</a></div></nav>
+</article>
+
+<article class="V" id="V2" tabindex="-1" aria-label="V2 分句交付">
+<section>
+<div class="nav"><h2><i>V2</i>分句交付<span>核验与回复　/　82–88 秒</span></h2><div class="pair"></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>通过核验的内容</b><p>仅交付已核验句子。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>先提交审批句</b></div><div><b>再提交标准与差额</b></div><div><b>绑定各句断言</b></div></div></div>
+<div class="port"><label>输出</label><b>员工可见回复</b><p>TR-042 已通过。每人每晚标准 600 元，按报价每晚超出 50 元。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>一条断言只在它所在句子交付后可查证。句子不是未经审核的逐 Token 输出。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#V1">← V1 核验字段</a></div><div class="pair"><a href="#V3">V3 追溯来源 →</a></div></nav>
+</article>
+
+<article class="V" id="V3" tabindex="-1" aria-label="V3 追溯来源">
+<section>
+<div class="nav"><h2><i>V3</i>追溯来源<span>核验与回复　/　88–90 秒</span></h2><div class="pair"><a href="#T4">已通过 ↗</a><a href="#R6">600 元 ↗</a><a href="#M3">50 元 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>回复中的断言</b><p>选择要核对的结论。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div class="fork"><b>已通过 → T4</b><b>600 元 → R6</b><b>50 元 → M3</b></div><div><b>沿来源反查</b></div></div></div>
+<div class="port"><label>输出</label><b>回到原始材料</b><p>M3 还可分别回到 U 报价与 B 原句。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>这是反向读取已存在的来源关系，不触发新的业务执行，不意味着能报销超标部分。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#V2">← V2 分句交付</a></div><div class="pair"><a href="#overview">返回全景 ↗</a></div></nav>
+</article>
+
+<article class="K" id="K1" tabindex="-1" aria-label="K1 导入版本">
+<section>
+<div class="nav"><h2><i>K1</i>导入版本<span>离线建库　/　离线准备</span></h2><div class="pair"></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>制度文件</b><p>《差旅管理办法》演示版</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>读取版本</b></div><div><b>登记文档来源</b></div></div></div>
+<div class="port"><label>输出</label><b>文档 v3</b><p>提问前已导入。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>离线准备不是在线执行中的一次新调用。此处按 S0 已完成样例查看。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#overview">↖ 全景</a></div><div class="pair"><a href="#K2">K2 条款切片 →</a></div></nav>
+</article>
+
+<article class="K" id="K2" tabindex="-1" aria-label="K2 条款切片">
+<section>
+<div class="nav"><h2><i>K2</i>条款切片<span>离线建库　/　离线准备</span></h2><div class="pair"></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>文档 v3</b><p>保留原文章节路径。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>按条款边界拆分</b></div><div><b>分配片段标识</b></div><div><b>关联章节</b></div></div></div>
+<div class="port"><label>输出</label><b>片段与出处</b><p>每个片段都能定位原始条款。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>例如上海住宿片段关联 v3 第 4.2 条。只保存内容而没有出处，将无法反向追溯。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#K1">← K1 导入版本</a></div><div class="pair"><a href="#K3">K3 标注范围 →</a></div></nav>
+</article>
+
+<article class="K" id="K3" tabindex="-1" aria-label="K3 标注范围">
+<section>
+<div class="nav"><h2><i>K3</i>标注范围<span>离线建库　/　离线准备</span></h2><div class="pair"><a href="#R2">在线过滤 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>带章节的片段</b><p>按企业、读取范围和时间控制可见性。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>附企业标识</b></div><div><b>绑定访问范围</b></div><div><b>附生效日期</b></div></div></div>
+<div class="port"><label>输出</label><b>带约束的片段</b><p>供 R2 按会话和日期筛选。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>权限过滤与语义相似度是不同判断。高度相似但不可读的内容仍然不能召回。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#K2">← K2 条款切片</a></div><div class="pair"><a href="#K4">K4 向量编码 →</a></div></nav>
+</article>
+
+<article class="K" id="K4" tabindex="-1" aria-label="K4 向量编码">
+<section>
+<div class="nav"><h2><i>K4</i>向量编码<span>离线建库　/　离线准备</span></h2><div class="pair"><a href="#R3">查询侧 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>有权收录的片段</b><p>同一片段保留文字和标识。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div><b>片段文本编码</b></div><div><b>聚合为向量</b></div><div><b>绑定片段标识</b></div></div></div>
+<div class="port"><label>输出</label><b>文档向量</b><p>可与查询向量在同一表示空间比较。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>向量用于语义查找，不能用投影坐标替代原始条款。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#K3">← K3 标注范围</a></div><div class="pair"><a href="#K5">K5 建双索引 →</a></div></nav>
+</article>
+
+<article class="K" id="K5" tabindex="-1" aria-label="K5 建双索引">
+<section>
+<div class="nav"><h2><i>K5</i>建双索引<span>离线建库　/　离线准备</span></h2><div class="pair"><a href="#R4">返回召回 ↗</a></div></div>
+<div class="flow">
+<div class="port"><label>输入</label><b>向量与片段原文</b><p>同一批片段提供两种查找入口。</p></div>
+<div class="logic"><label>内部结构 · 原理示意</label><div class="ops"><div class="fork"><b>向量 → 语义索引</b><b>文字 → 关键词索引</b></div><div><b>共享片段标识</b></div></div></div>
+<div class="port"><label>输出</label><b>两种索引</b><p>R4 可以从两路找回同一片段。</p></div>
+</div>
+<details><summary>处理逻辑与判断依据</summary><p>索引在提问前建好。在线查询不重复导入制度，也不重新建立索引。</p></details>
+</section>
+<nav class="links" aria-label="上下游"><div class="pair"><a href="#K4">← K4 向量编码</a></div><div class="pair"><a href="#overview">返回全景 ↗</a></div></nav>
+</article>
+</main>
+</body>
+</html>

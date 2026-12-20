@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1366 768" width="1366" height="768" role="img" aria-labelledby="title desc">
+<title id="title">并行查证 · 设计稿</title><desc id="desc">审批结果已到达汇合口，制度仍在双路召回，没有向员工交付结论。</desc>
+<g font-family="PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<rect x="0" y="0" width="1366" height="768" rx="0" fill="#F3F5F2" stroke="none"/>
+<rect x="24" y="18" width="38" height="38" rx="11" fill="#182F39" stroke="none"/>
+<path d="M34 37 H42 L51 28 M42 37 L51 46" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="34" cy="37" r="3" fill="#8BE1BD"/>
+<circle cx="51" cy="28" r="3" fill="#8BE1BD"/>
+<circle cx="51" cy="46" r="3" fill="#8BE1BD"/>
+<text x="76" y="46" fill="#182F39" font-size="24" font-weight="700" text-anchor="start">一句提问，答案从哪里来？</text>
+<rect x="408" y="22" width="90" height="30" rx="7" fill="#182F39" stroke="none"/>
+<text x="453.0" y="41.9" fill="#FFFFFF" font-size="14" font-weight="600" text-anchor="middle">模拟演示</text>
+<text x="1040" y="43" fill="#4B626B" font-size="15" font-weight="400" text-anchor="start">情景</text>
+<rect x="1084" y="18" width="132" height="38" rx="7" fill="#FFFFFF" stroke="#D6DFDD"/>
+<text x="1150.0" y="42.25" fill="#182F39" font-size="15" font-weight="600" text-anchor="middle">正常问答  ▾</text>
+<rect x="1228" y="18" width="114" height="38" rx="7" fill="#FFFFFF" stroke="#D6DFDD"/>
+<text x="1285.0" y="42.25" fill="#182F39" font-size="15" font-weight="600" text-anchor="middle">重新开始</text>
+<rect x="24" y="74" width="1318" height="56" rx="10" fill="#FFFFFF" stroke="#D6DFDD"/>
+<path d="M245 93 v18" fill="none" stroke="#D6DFDD" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="136" y="108" fill="#07685E" font-size="16" font-weight="500" text-anchor="middle">✓  1   接收问题</text>
+<path d="M464 93 v18" fill="none" stroke="#D6DFDD" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="355" y="108" fill="#07685E" font-size="16" font-weight="500" text-anchor="middle">✓  2   识别与路由</text>
+<rect x="472" y="81" width="204" height="42" rx="8" fill="#07685E" stroke="none"/>
+<path d="M683 93 v18" fill="none" stroke="#D6DFDD" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="574" y="108" fill="#FFFFFF" font-size="16" font-weight="650" text-anchor="middle">3   并行查证</text>
+<path d="M902 93 v18" fill="none" stroke="#D6DFDD" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="793" y="108" fill="#4B626B" font-size="16" font-weight="500" text-anchor="middle">4   合并与计算</text>
+<path d="M1121 93 v18" fill="none" stroke="#D6DFDD" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1012" y="108" fill="#4B626B" font-size="16" font-weight="500" text-anchor="middle">5   生成草稿</text>
+<text x="1231" y="108" fill="#4B626B" font-size="16" font-weight="500" text-anchor="middle">6   核验与回复</text>
+<rect x="24" y="146" width="270" height="450" rx="14" fill="#FFFFFF" stroke="#D6DFDD"/>
+<text x="46" y="181" fill="#182F39" font-size="18" font-weight="650" text-anchor="start">员工对话</text>
+<path d="M25 200 h268" fill="none" stroke="#D6DFDD" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="310" y="146" width="730" height="450" rx="14" fill="#FFFFFF" stroke="#D6DFDD"/>
+<text x="332" y="181" fill="#182F39" font-size="18" font-weight="650" text-anchor="start">两条任务，分别查证</text>
+<path d="M311 200 h728" fill="none" stroke="#D6DFDD" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="1056" y="146" width="286" height="450" rx="14" fill="#FFFFFF" stroke="#D6DFDD"/>
+<text x="1078" y="181" fill="#182F39" font-size="18" font-weight="650" text-anchor="start">当前步骤</text>
+<path d="M1057 200 h284" fill="none" stroke="#D6DFDD" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="922" y="158" width="96" height="30" rx="7" fill="#FFFFFF" stroke="#D6DFDD"/>
+<text x="970.0" y="177.9" fill="#07685E" font-size="14" font-weight="600" text-anchor="middle">展开步骤</text>
+<rect x="1230" y="158" width="90" height="30" rx="7" fill="#FFF0D8" stroke="none"/>
+<text x="1275.0" y="177.9" fill="#954810" font-size="14" font-weight="600" text-anchor="middle">执行中</text>
+<text x="46" y="235" fill="#4B626B" font-size="14" font-weight="600" text-anchor="start">我</text>
+<rect x="44" y="248" width="230" height="106" rx="10" fill="#E8F0FB" stroke="none"/>
+<text x="58" y="277" fill="#182F39" font-size="16" font-weight="400" text-anchor="start">我的出差申请 TR-042</text>
+<text x="58" y="304" fill="#182F39" font-size="16" font-weight="400" text-anchor="start">批了吗？上海酒店每晚</text>
+<text x="58" y="331" fill="#182F39" font-size="16" font-weight="400" text-anchor="start">650 元，超标吗？</text>
+<text x="46" y="395" fill="#4B626B" font-size="14" font-weight="600" text-anchor="start">状态</text>
+<text x="46" y="423" fill="#4B626B" font-size="16" font-weight="400" text-anchor="start">等待核验后回复</text>
+<path d="M46 439 H270" fill="none" stroke="#D6DFDD" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 5"/>
+<rect x="24" y="610" width="1318" height="52" rx="10" fill="#182F39" stroke="none"/>
+<rect x="40" y="621" width="84" height="30" rx="7" fill="#2C4750" stroke="none"/>
+<text x="82.0" y="640.9" fill="#B8F0D9" font-size="14" font-weight="600" text-anchor="middle">R4</text>
+<text x="143" y="643" fill="#FFFFFF" font-size="18" font-weight="550" text-anchor="start">单据已经查到。住宿是否超标，还要等知识库找到适用的制度。</text>
+<rect x="24" y="676" width="1318" height="72" rx="10" fill="#FFFFFF" stroke="#D6DFDD"/>
+<rect x="42" y="692" width="78" height="40" rx="7" fill="#FFFFFF" stroke="#D6DFDD"/>
+<text x="81.0" y="717.25" fill="#182F39" font-size="15" font-weight="600" text-anchor="middle">上一步</text>
+<rect x="130" y="692" width="90" height="40" rx="7" fill="#07685E" stroke="none"/>
+<text x="175.0" y="717.6" fill="#FFFFFF" font-size="16" font-weight="600" text-anchor="middle">暂停</text>
+<rect x="230" y="692" width="78" height="40" rx="7" fill="#FFFFFF" stroke="#D6DFDD"/>
+<text x="269.0" y="717.25" fill="#182F39" font-size="15" font-weight="600" text-anchor="middle">下一步</text>
+<path d="M336 712 H1028" fill="none" stroke="#D6DFDD" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M336 712 H582.0444444444445" fill="none" stroke="#07685E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="336.0" cy="712" r="4" fill="#07685E"/>
+<circle cx="397.5111111111111" cy="712" r="4" fill="#07685E"/>
+<circle cx="489.77777777777777" cy="712" r="4" fill="#07685E"/>
+<circle cx="682.0" cy="712" r="4" fill="#4B626B"/>
+<circle cx="766.5777777777778" cy="712" r="4" fill="#4B626B"/>
+<circle cx="935.7333333333333" cy="712" r="4" fill="#4B626B"/>
+<circle cx="1028.0" cy="712" r="4" fill="#4B626B"/>
+<circle cx="582.0444444444445" cy="712" r="9" fill="#FFFFFF"/>
+<circle cx="582.0444444444445" cy="712" r="7" fill="#07685E"/>
+<text x="1050" y="718" fill="#182F39" font-size="16" font-weight="600" text-anchor="start">00:32  /  01:30</text>
+<rect x="1230" y="693" width="90" height="38" rx="7" fill="#FFFFFF" stroke="#D6DFDD"/>
+<text x="1275.0" y="717.6" fill="#182F39" font-size="16" font-weight="600" text-anchor="middle">1×  ▾</text>
+<rect x="332" y="218" width="686" height="90" rx="10" fill="#E8F0FB" stroke="none"/>
+<text x="352" y="247" fill="#255A91" font-size="16" font-weight="650" text-anchor="start">查单据  ·  差旅系统</text>
+<text x="352" y="282" fill="#182F39" font-size="20" font-weight="650" text-anchor="start">TR-042</text>
+<path d="M447 274 H517 l-7 -6 m7 6 l-7 6" fill="none" stroke="#255A91" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="540" y="281" fill="#255A91" font-size="17" font-weight="550" text-anchor="start">本人 · 只读查询</text>
+<path d="M691 274 H805 l-7 -6 m7 6 l-7 6" fill="none" stroke="#255A91" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="825" y="254" width="171" height="40" rx="7" fill="#FFFFFF" stroke="none"/>
+<text x="910.5" y="280.3" fill="#255A91" font-size="18" font-weight="600" text-anchor="middle">✓  已通过</text>
+<rect x="332" y="324" width="686" height="205" rx="10" fill="#F4FBF7" stroke="#07685E"/>
+<text x="352" y="355" fill="#07685E" font-size="16" font-weight="650" text-anchor="start">查制度  ·  知识库</text>
+<rect x="788" y="336" width="102" height="30" rx="7" fill="#DFF3EB" stroke="none"/>
+<text x="839.0" y="355.9" fill="#07685E" font-size="14" font-weight="600" text-anchor="middle">原理示意</text>
+<rect x="898" y="336" width="100" height="30" rx="7" fill="#FFF0D8" stroke="none"/>
+<text x="948.0" y="355.9" fill="#954810" font-size="14" font-weight="600" text-anchor="middle">召回中</text>
+<text x="352" y="391" fill="#4B626B" font-size="15" font-weight="550" text-anchor="start">语义近邻</text>
+<rect x="352" y="403" width="268" height="108" rx="10" fill="#FFFFFF" stroke="#D6DFDD"/>
+<path d="M641 384 v125" fill="none" stroke="#D6DFDD" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="662" y="391" fill="#4B626B" font-size="15" font-weight="550" text-anchor="start">关键词命中</text>
+<circle cx="381" cy="432" r="5" fill="#255A91"/>
+<circle cx="395" cy="487" r="5" fill="#255A91"/>
+<circle cx="440" cy="473" r="5" fill="#255A91"/>
+<circle cx="481" cy="428" r="5" fill="#255A91"/>
+<circle cx="520" cy="479" r="5" fill="#255A91"/>
+<circle cx="590" cy="442" r="5" fill="#255A91"/>
+<ellipse cx="479" cy="456" rx="72" ry="42" stroke="#07685E" stroke-width="1.6" stroke-dasharray="5 4" fill="none"/>
+<circle cx="479" cy="454" r="7" fill="#07685E"/>
+<text x="490" y="463" fill="#07685E" font-size="14" font-weight="600" text-anchor="start">查询</text>
+<rect x="662" y="404" width="334" height="37" rx="6" fill="#FFFFFF" stroke="#D6DFDD"/>
+<rect x="673" y="409" width="51" height="27" rx="7" fill="#FFF0D8" stroke="none"/>
+<text x="698.5" y="427.75" fill="#954810" font-size="15" font-weight="600" text-anchor="middle">上海</text>
+<rect x="730" y="409" width="51" height="27" rx="7" fill="#FFF0D8" stroke="none"/>
+<text x="755.5" y="427.75" fill="#954810" font-size="15" font-weight="600" text-anchor="middle">住宿</text>
+<text x="806" y="428" fill="#4B626B" font-size="14" font-weight="400" text-anchor="start">候选片段</text>
+<rect x="662" y="451" width="334" height="37" rx="6" fill="#FFFFFF" stroke="#D6DFDD"/>
+<rect x="673" y="456" width="51" height="27" rx="7" fill="#FFF0D8" stroke="none"/>
+<text x="698.5" y="474.75" fill="#954810" font-size="15" font-weight="600" text-anchor="middle">上海</text>
+<rect x="730" y="456" width="51" height="27" rx="7" fill="#FFFFFF" stroke="none"/>
+<text x="755.5" y="474.75" fill="#182F39" font-size="15" font-weight="600" text-anchor="middle">交通</text>
+<text x="806" y="475" fill="#4B626B" font-size="14" font-weight="400" text-anchor="start">候选片段</text>
+<rect x="332" y="545" width="166" height="34" rx="7" fill="#FFF0D8" stroke="none"/>
+<text x="415.0" y="566.9" fill="#954810" font-size="14" font-weight="600" text-anchor="middle">汇合口  ·  等待制度</text>
+<text x="520" y="567" fill="#4B626B" font-size="15" font-weight="400" text-anchor="start">两路召回还要去重、重排。</text>
+<rect x="839" y="545" width="179" height="34" rx="7" fill="#FFFFFF" stroke="#D6DFDD"/>
+<text x="928.5" y="567.25" fill="#07685E" font-size="15" font-weight="600" text-anchor="middle">知识从哪里来？</text>
+<text x="1078" y="237" fill="#182F39" font-size="21" font-weight="650" text-anchor="start">R4  双路召回</text>
+<text x="1078" y="271" fill="#4B626B" font-size="14" font-weight="550" text-anchor="start">输入</text>
+<text x="1078" y="296" fill="#182F39" font-size="16" font-weight="500" text-anchor="start">查询向量、关键词</text>
+<text x="1078" y="333" fill="#4B626B" font-size="14" font-weight="550" text-anchor="start">动作</text>
+<text x="1078" y="358" fill="#182F39" font-size="16" font-weight="500" text-anchor="start">找语义近邻，也查字面匹配</text>
+<text x="1078" y="395" fill="#4B626B" font-size="14" font-weight="550" text-anchor="start">输出</text>
+<text x="1078" y="420" fill="#182F39" font-size="16" font-weight="500" text-anchor="start">两份列表尚未收齐</text>
+<text x="1078" y="457" fill="#4B626B" font-size="14" font-weight="550" text-anchor="start">去向</text>
+<text x="1078" y="482" fill="#182F39" font-size="16" font-weight="500" text-anchor="start">按片段标识合并去重</text>
+<rect x="1078" y="539" width="242" height="36" rx="7" fill="#FFFFFF" stroke="#07685E"/>
+<text x="1199.0" y="562.25" fill="#07685E" font-size="15" font-weight="600" text-anchor="middle">查看原理</text>
+</g></svg>
