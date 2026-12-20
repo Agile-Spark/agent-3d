@@ -3,7 +3,15 @@ import { ONLINE_STEP_IDS } from "../src/content/steps";
 import { OFFLINE_GROUP } from "../src/content/chain";
 import { assembleFrame } from "../src/player/frame";
 import { createInitialState, reducePlayer } from "../src/player/reducer";
-import { FLOW_POSITIONS } from "../src/ui/flowLayout";
+import {
+  FLOW_GROUPS,
+  FLOW_POSITIONS,
+  GROUP_GAP_Y,
+  GROUP_PAD_Y,
+  NODE_GAP_X,
+  NODE_HEIGHT,
+  NODE_WIDTH,
+} from "../src/ui/flowLayout";
 import { detailExtras } from "../src/ui/detailExtras";
 import { mapFlowEdges, mapFlowNodes, parallelActiveIds } from "../src/ui/flowMap";
 import { at, frameAt } from "./helpers";
@@ -30,6 +38,15 @@ describe("完整 React Flow 画布映射", () => {
     expect(edges.some((edge) => edge.id === "T3-T3")).toBe(true);
     expect(edges.some((edge) => edge.id === "M1-V2")).toBe(true);
     expect(edges.some((edge) => edge.id === "K5-R4")).toBe(true);
+    expect(NODE_WIDTH).toBeGreaterThanOrEqual(128);
+    expect(NODE_HEIGHT).toBeGreaterThanOrEqual(64);
+    expect(NODE_GAP_X).toBeGreaterThanOrEqual(18);
+    expect(GROUP_PAD_Y).toBeGreaterThanOrEqual(48);
+    const retrieval = FLOW_GROUPS.find((group) => group.id === "group-R");
+    const offline = FLOW_GROUPS.find((group) => group.id === "group-K");
+    expect(retrieval && offline && offline.y - (retrieval.y + retrieval.height)).toBeGreaterThanOrEqual(GROUP_GAP_Y);
+    expect(edges.find((edge) => edge.id === "K3-R2")?.label).toBe("知识来源");
+    expect(edges.find((edge) => edge.id === "K5-R4")?.label).toBe("知识来源");
   });
 
   it("S0 并行停点两节点同时高亮，回退到同一停点映射一致", () => {

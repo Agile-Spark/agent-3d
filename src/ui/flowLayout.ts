@@ -1,11 +1,14 @@
 import type { OfflineStepId, OnlineStepId, StepId } from "../types/contract";
 
-export const NODE_WIDTH = 118;
-export const NODE_HEIGHT = 58;
-export const GROUP_PAD_X = 12;
-export const GROUP_PAD_Y = 30;
-export const NODE_GAP_X = 12;
-export const NODE_GAP_Y = 12;
+export const NODE_WIDTH = 128;
+export const NODE_HEIGHT = 64;
+export const GROUP_PAD_X = 16;
+export const GROUP_PAD_Y = 48;
+export const GROUP_PAD_BOTTOM = 18;
+export const NODE_GAP_X = 18;
+export const NODE_GAP_Y = 20;
+export const GROUP_GAP_X = 36;
+export const GROUP_GAP_Y = 64;
 
 export interface Point {
   x: number;
@@ -23,6 +26,10 @@ export interface GroupBox {
 
 function rowWidth(count: number): number {
   return GROUP_PAD_X * 2 + count * NODE_WIDTH + (count - 1) * NODE_GAP_X;
+}
+
+function groupHeight(rows = 1): number {
+  return GROUP_PAD_Y + rows * NODE_HEIGHT + (rows - 1) * NODE_GAP_Y + GROUP_PAD_BOTTOM;
 }
 
 function placeRow(
@@ -52,42 +59,41 @@ const K_STEPS: readonly OfflineStepId[] = ["K1", "K2", "K3", "K4", "K5"];
 
 const ROW1_Y = 0;
 const T_Y = 0;
-const R_Y = 118;
-const K_Y = 236;
-const ROW2_Y = 372;
-const GAP_X = 28;
+const R_Y = T_Y + groupHeight() + GROUP_GAP_Y;
+const K_Y = R_Y + groupHeight() + GROUP_GAP_Y;
+const ROW2_Y = K_Y + groupHeight() + GROUP_GAP_Y;
 
 const I_X = 0;
-const P_X = I_X + rowWidth(3) + GAP_X;
-const TR_X = P_X + rowWidth(4) + GAP_X;
+const P_X = I_X + rowWidth(3) + GROUP_GAP_X;
+const TR_X = P_X + rowWidth(4) + GROUP_GAP_X;
 
 const M_X = 0;
-const G_X = M_X + rowWidth(4) + GAP_X;
-const V_X = G_X + rowWidth(4) + GAP_X;
+const G_X = M_X + rowWidth(4) + GROUP_GAP_X;
+const V_X = G_X + rowWidth(4) + GROUP_GAP_X;
 
 export const FLOW_GROUPS: readonly GroupBox[] = [
-  { id: "group-I", title: "01 接收问题", x: I_X, y: ROW1_Y, width: rowWidth(3), height: GROUP_PAD_Y + NODE_HEIGHT + 14 },
-  { id: "group-P", title: "02 识别与路由", x: P_X, y: ROW1_Y, width: rowWidth(4), height: GROUP_PAD_Y + NODE_HEIGHT + 14 },
-  { id: "group-T", title: "03A 查询单据", x: TR_X, y: T_Y, width: rowWidth(4), height: GROUP_PAD_Y + NODE_HEIGHT + 14 },
-  { id: "group-R", title: "03B 检索制度", x: TR_X, y: R_Y, width: rowWidth(6), height: GROUP_PAD_Y + NODE_HEIGHT + 14 },
+  { id: "group-I", title: "01 接收问题", x: I_X, y: ROW1_Y, width: rowWidth(3), height: groupHeight() },
+  { id: "group-P", title: "02 识别与路由", x: P_X, y: ROW1_Y, width: rowWidth(4), height: groupHeight() },
+  { id: "group-T", title: "03A 查询单据", x: TR_X, y: T_Y, width: rowWidth(4), height: groupHeight() },
+  { id: "group-R", title: "03B 检索制度", x: TR_X, y: R_Y, width: rowWidth(6), height: groupHeight() },
   {
     id: "group-K",
     title: "旁路 · 离线建库（提问前已完成，不计入在线播放）",
     x: TR_X,
     y: K_Y,
-    width: rowWidth(5),
-    height: GROUP_PAD_Y + NODE_HEIGHT + 14,
+    width: rowWidth(6),
+    height: groupHeight(),
   },
-  { id: "group-M", title: "04 合并与计算", x: M_X, y: ROW2_Y, width: rowWidth(4), height: GROUP_PAD_Y + NODE_HEIGHT + 14 },
+  { id: "group-M", title: "04 合并与计算", x: M_X, y: ROW2_Y, width: rowWidth(4), height: groupHeight() },
   {
     id: "group-G",
     title: "05 生成草稿",
     x: G_X,
     y: ROW2_Y,
     width: rowWidth(4),
-    height: GROUP_PAD_Y + NODE_HEIGHT * 2 + NODE_GAP_Y + 14,
+    height: groupHeight(2),
   },
-  { id: "group-V", title: "06 核验与回复", x: V_X, y: ROW2_Y, width: rowWidth(3), height: GROUP_PAD_Y + NODE_HEIGHT + 14 },
+  { id: "group-V", title: "06 核验与回复", x: V_X, y: ROW2_Y, width: rowWidth(3), height: groupHeight() },
 ];
 
 export const FLOW_POSITIONS: Record<StepId, Point> = {

@@ -33,6 +33,7 @@ export function StepNode({ data }: NodeProps<StepFlowNode>) {
       </button>
       <Handle type="source" position={Position.Right} id="out" />
       <Handle type="source" position={Position.Top} id="loop-out" />
+      <Handle type="source" position={Position.Top} id="up-out" />
       <Handle type="source" position={Position.Bottom} id="back-out" />
       <Handle type="source" position={Position.Bottom} id="down-out" />
       <Handle type="source" position={Position.Bottom} id="skip-out" />

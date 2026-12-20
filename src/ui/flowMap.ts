@@ -232,9 +232,9 @@ export function mapFlowEdges(frame: Frame): MappedFlowEdge[] {
     source: "K3",
     target: "R2",
     type: "back",
-    sourceHandle: "skip-out",
+    sourceHandle: "up-out",
     targetHandle: "back-in",
-    label: undefined,
+    label: "知识来源",
     data: {
       taken: frame.status !== "ready",
       active: false,
@@ -246,9 +246,9 @@ export function mapFlowEdges(frame: Frame): MappedFlowEdge[] {
     source: "K5",
     target: "R4",
     type: "back",
-    sourceHandle: "skip-out",
+    sourceHandle: "up-out",
     targetHandle: "back-in",
-    label: undefined,
+    label: "知识来源",
     data: {
       taken: frame.status !== "ready",
       active: false,
