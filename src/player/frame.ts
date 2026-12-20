@@ -43,6 +43,18 @@ export function pickAutoFocus(plan: Plan, playheadMs: number): string | null {
     if (last && next && playheadMs < next.startMs) return last.key;
     return last?.key ?? null;
   }
+  // 同一时刻先结算全部结束事件、再发生转移：恰在步骤终点时，刚结束步骤的结果先落地这一帧。
+  // 若还有更早开始且仍在执行的实例（分支先结束的停点），仍按 §5.1 聚焦仍在运行的步骤。
+  const runningBefore = active.some((visit) => visit.startMs < playheadMs);
+  if (!runningBefore) {
+    const settled = plan.visits.filter(
+      (visit) =>
+        visit.endMs === playheadMs &&
+        plan.events.some((event) => event.visitKey === visit.key && event.atMs === playheadMs),
+    );
+    const justSettled = settled.at(-1);
+    if (justSettled) return justSettled.key;
+  }
   const latestStart = Math.max(...active.map((visit) => visit.startMs));
   const newest = active.filter((visit) => visit.startMs === latestStart);
   newest.sort((a, b) => laneRank(a.stepId) - laneRank(b.stepId));
