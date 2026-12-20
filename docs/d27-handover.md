@@ -79,11 +79,11 @@ GitHub Pages 仍走仓库既有流程：`npm run build:pages` 与 `npm run deplo
 | Q10–Q20 | 通过 | [qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
 | Q21 | 通过 | [qa/q21-candidate-run.md](./qa/q21-candidate-run.md) |
 | A01–A08 | 通过 | [qa/a01-a08-candidate-run.md](./qa/a01-a08-candidate-run.md) |
-| A09–A10 | 阻塞 | 缺少五名首次观看者与产品负责人签署 |
+| A09–A10 | 阻塞 | 主人将安排五名首次观看者与产品签署；本次不代看、不代填、不代签。候选版本仍为 `mvp-20261220-b2975df-BMXRotNj` |
 
 ## 已知问题
 
-- D03 分镜稿文首仍为「D03 待评审」，评审结论待主人签署，本次不代签。
+- D03 分镜稿已由主人于 2026-12-20 评审通过。评审人：主人；结论：通过。见 [agent-demo-storyboard.md](./agent-demo-storyboard.md)。
 - `src/ui/SceneLens.tsx` 仍保留，应用入口使用 `GraphPanel` / `NodeInterior`。
-- A09 需要五名首次观看者；A10 需要产品负责人签署。开发执行人不能代找真人或代签。
+- A09 需要五名首次观看者；A10 需要产品负责人签署。主人将安排试用和签署。开发执行人不能代找真人、代填试用表或代签。候选版本仍为 `mvp-20261220-b2975df-BMXRotNj`。
 - 减少动效验收使用系统或浏览器的 `prefers-reduced-motion`。
