@@ -79,11 +79,12 @@ GitHub Pages 仍走仓库既有流程：`npm run build:pages` 与 `npm run deplo
 | Q10–Q20 | 通过 | [qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
 | Q21 | 通过 | [qa/q21-candidate-run.md](./qa/q21-candidate-run.md) |
 | A01–A08 | 通过 | [qa/a01-a08-candidate-run.md](./qa/a01-a08-candidate-run.md) |
-| A09–A10 | 阻塞 | 主人将安排五名首次观看者与产品签署；本次不代看、不代填、不代签。候选版本仍为 `mvp-20261220-b2975df-BMXRotNj` |
+| A09 | 未通过 | 主人 2026-12-20 结束 MVP。试用未执行，试用表保持空白，不能代看、不能代填。候选版本仍为 `mvp-20261220-b2975df-BMXRotNj` |
+| A10 | 按主人决定结束需求 | 记录主人 2026-12-20 结束并归档的决定。试用未闭环，不填试用全过，不记为「AC 7/7 且试用全过」的通过。口径见 [agent-demo-acceptance.md](./agent-demo-acceptance.md) |
 
 ## 已知问题
 
 - D03 分镜稿已由主人于 2026-12-20 评审通过。评审人：主人；结论：通过。见 [agent-demo-storyboard.md](./agent-demo-storyboard.md)。
 - `src/ui/SceneLens.tsx` 仍保留，应用入口使用 `GraphPanel` / `NodeInterior`。
-- A09 需要五名首次观看者；A10 需要产品负责人签署。主人将安排试用和签署。开发执行人不能代找真人、代填试用表或代签。候选版本仍为 `mvp-20261220-b2975df-BMXRotNj`。
+- A09 保持未通过：主人已于 2026-12-20 结束 MVP，试用未执行，试用表保持空白。开发执行人不能代找真人、代填试用表。A10 记录主人同日结束并归档的决定；试用未闭环，不把 A10 写成试用通过或整体验收通过。候选版本仍为 `mvp-20261220-b2975df-BMXRotNj`。
 - 减少动效验收使用系统或浏览器的 `prefers-reduced-motion`。
