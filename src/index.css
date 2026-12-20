@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
 @import "@fontsource/ibm-plex-sans/400.css";
 @import "@fontsource/ibm-plex-sans/500.css";
 @import "@fontsource/ibm-plex-sans/600.css";
@@ -30,7 +31,10 @@
 html,
 body,
 #root {
-  min-height: 100%;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  color-scheme: light;
 }
 
 body {
@@ -55,10 +59,10 @@ summary:focus-visible {
 }
 
 .app-shell {
-  max-width: 1600px;
-  margin: 0 auto;
-  min-height: 100vh;
-  padding: 12px 16px 140px;
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
 }
 
 .site-header,
@@ -167,9 +171,10 @@ summary:focus-visible {
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(180px, 220px) minmax(0, 1fr) minmax(200px, 240px);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 10px;
+  position: relative;
 }
 
 .workspace.compact-side {
@@ -869,4 +874,302 @@ html { scroll-padding-bottom: 132px; }
   .flow-packet, .transfer, .progress { display: none; }
   .plot line { stroke-dashoffset: 0; }
   .fly-in, .fly-in:first-child, .dedupe span { transform: none; }
+  .react-flow__edge.animated path,
+  .react-flow__edge-path {
+    animation: none !important;
+  }
+}
+
+.summary-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 10px;
+  max-width: min(520px, 42vw);
+  padding: 8px 10px;
+}
+
+.summary-bar span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.summary-bar strong,
+.summary-bar p,
+.summary-bar em {
+  display: block;
+  margin: 4px 0 0;
+}
+
+.flow-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.flow-canvas .react-flow {
+  width: 100%;
+  height: 100%;
+}
+
+.overlay {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.overlay > * {
+  pointer-events: auto;
+}
+
+.overlay-top {
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.overlay-bottom {
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  align-items: center;
+  justify-content: center;
+}
+
+.overlay-card {
+  background: #fffffff2;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 20px #162e3814;
+}
+
+.scenario-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 520px;
+  padding: 8px;
+}
+
+.scenario-switch button,
+.controls-bar button,
+.supplement-btn,
+.fit-view-btn,
+.ghost {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 7px;
+  padding: 6px 10px;
+}
+
+.scenario-switch button.is-current {
+  border-color: var(--accent);
+  background: #e7f6f3;
+}
+
+.controls-bar {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+}
+
+.controls-bar button:first-child {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+.controls-bar button:disabled {
+  opacity: 0.48;
+}
+
+.supplement-btn {
+  background: #fff4d8;
+}
+
+.badge-sim {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #e7f6f3;
+  color: #125849;
+  font-size: 12px;
+}
+
+.fit-view-btn {
+  position: absolute;
+  right: 12px;
+  bottom: 64px;
+  z-index: 6;
+}
+
+.flow-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+}
+
+.flow-toolbar span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.flow-toolbar button,
+.ghost {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 7px;
+  padding: 6px 10px;
+}
+
+.flow-group-label {
+  padding: 12px 16px 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.flow-edge-caption {
+  position: absolute;
+  pointer-events: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f7faf9;
+  color: #3d5a57;
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.react-flow__node-group {
+  background: #f7faf9;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.react-flow {
+  color-scheme: light;
+  --xy-background-color: #f7faf9;
+  --xy-background-pattern-dots-color-default: #c5d0d1;
+  background: #f7faf9;
+}
+
+.flow-node {
+  width: 128px;
+  height: 64px;
+}
+
+.flow-node-button {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  text-align: left;
+}
+
+.flow-node-button i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.flow-node-button b {
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.flow-node-button small {
+  font-size: 11px;
+}
+
+.flow-node.is-active .flow-node-button,
+.flow-node.is-focus .flow-node-button {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px #00756933;
+}
+
+.flow-node.status-failed .flow-node-button {
+  background: #fff1ee;
+  color: var(--fail);
+}
+
+.flow-node.status-waiting .flow-node-button {
+  background: #fff4d8;
+  color: var(--wait);
+}
+
+.flow-node.status-skipped .flow-node-button {
+  background: #edf1f1;
+  color: var(--muted);
+  border-style: dashed;
+}
+
+.flow-node.is-offline .flow-node-button {
+  background: #f4f7fb;
+}
+
+.react-flow__handle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flow-edge .react-flow__edge-path,
+.react-flow__edge.flow-edge .react-flow__edge-path {
+  stroke-width: 2;
+}
+
+.react-flow__edge.is-idle .react-flow__edge-path,
+.flow-edge.is-idle {
+  stroke: #c5d0d1;
+}
+
+.react-flow__edge.is-taken .react-flow__edge-path,
+.flow-edge.is-taken {
+  stroke: #007569;
+}
+
+.react-flow__edge.is-active .react-flow__edge-path,
+.flow-edge.is-active {
+  stroke: #da6925;
+}
+
+.detail-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(360px, 36vw);
+  height: 100vh;
+  max-height: 100vh;
+  overflow: auto;
+  z-index: 7;
+  box-shadow: -8px 0 24px #162e3814;
+  padding: 16px;
+}
+
+.parallel-note,
+.narration {
+  margin: 0;
+  padding: 0 16px 8px;
+}
+
+.app-shell {
+  padding: 0;
 }

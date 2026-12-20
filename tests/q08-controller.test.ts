@@ -18,7 +18,7 @@ describe("Q08 控制器", () => {
     expect(assembleFrame(at("S0", 90000)).status).toBe("ended");
   });
 
-  it("总览仅实际阶段起点、等待点和片尾；展开含所有在线实例起止且去重", () => {
+  it("逐步播放使用全部在线实例起止停点且去重", () => {
     const s0 = buildPlan(defaultConfirmed("S0"));
     expect(s0.stageStops).toEqual([0, 8000, 20000, 45000, 56000, 78000, 90000]);
     const s1 = buildPlan(defaultConfirmed("S1"));
@@ -31,7 +31,7 @@ describe("Q08 控制器", () => {
     }
     let overview = at("S0", 0);
     overview = reducePlayer(overview, { type: "step", direction: 1 });
-    expect(overview.playheadMs).toBe(8000);
+    expect(overview.playheadMs).toBe(s0.stepStops[1]);
     overview = reducePlayer(overview, { type: "step", direction: -1 });
     expect(overview.playheadMs).toBe(0);
   });
@@ -63,27 +63,22 @@ describe("Q08 控制器", () => {
     expect(skipped.playheadMs).toBe(20000);
   });
 
-  it("关闭证据不改变位置；关闭查看恢复暂停、等待或片尾", () => {
+  it("点旁路节点不改变在线位置；关闭详情保持暂停、等待或片尾", () => {
     let paused = at("S0", 35000);
-    paused = reducePlayer(paused, { type: "openOffline", stepId: "K1" });
-    expect(assembleFrame(paused).inspection?.mode).toBe("offline");
-    paused = reducePlayer(paused, { type: "closeInspection" });
+    paused = reducePlayer(paused, { type: "selectOffline", stepId: "K1" });
+    expect(assembleFrame(paused).detail.stepId).toBe("K1");
+    paused = reducePlayer(paused, { type: "setExpanded", expanded: false });
     expect(paused.status).toBe("paused");
     expect(paused.playheadMs).toBe(35000);
 
     let waiting = at("S1", 17000);
-    waiting = reducePlayer(waiting, { type: "openOffline" });
-    waiting = reducePlayer(waiting, { type: "closeInspection" });
+    waiting = reducePlayer(waiting, { type: "selectOffline", stepId: "K1" });
+    waiting = reducePlayer(waiting, { type: "setExpanded", expanded: false });
     expect(waiting.status).toBe("waiting");
     expect(waiting.playheadMs).toBe(17000);
 
-    let ended = at("S0", 90000);
-    ended = reducePlayer(ended, { type: "selectClaim", claimId: "claim-delta" });
-    expect(assembleFrame(ended).evidence?.claimId).toBe("claim-delta");
-    const ms = ended.playheadMs;
-    ended = reducePlayer(ended, { type: "closeEvidence" });
-    expect(ended.playheadMs).toBe(ms);
-    expect(assembleFrame(ended).evidence).toBeNull();
+    const ended = at("S0", 90000);
+    expect(ended.playheadMs).toBe(90000);
     expect(ended.status).toBe("ended");
   });
 

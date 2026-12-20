@@ -1,8 +1,9 @@
 import { defaultConfirmed } from "../core/plan";
-import { settlePlayhead } from "./clock";
+import { nextStepStop, STOP_DWELL_MS } from "./clock";
 import { assembleFrame, currentPlan, pickAutoFocus } from "./frame";
 import { OFFLINE_STEP_IDS, ONLINE_STEP_IDS, STEPS } from "../content/steps";
 import type {
+  OfflineStepId,
   OnlineStepId,
   PlayerCommand,
   PlayerState,
@@ -26,12 +27,15 @@ export function createInitialState(scenarioId: ScenarioId = "S0"): PlayerState {
     rate: 1,
     expanded: false,
     focusVisitKey: null,
+    selectedOfflineStepId: null,
     manualFocus: false,
     evidenceClaimId: null,
     inspection: null,
     inspectionReturnStatus: null,
     anchorNowMs: null,
     anchorPlayheadMs: 0,
+    dwellElapsedMs: 0,
+    lastTickNowMs: null,
   };
 }
 
@@ -68,6 +72,7 @@ function pauseAt(state: PlayerState, playheadMs: number): PlayerState {
     status: nextStatus === "paused" ? "paused" : nextStatus,
     anchorNowMs: null,
     anchorPlayheadMs: playheadMs,
+    lastTickNowMs: null,
     inspection: null,
     inspectionReturnStatus: null,
   };
@@ -97,14 +102,15 @@ function applySeek(state: PlayerState, targetMs: number): PlayerState {
     confirmed,
     evidenceClaimId: null,
     expanded: state.expanded,
+    selectedOfflineStepId: keepInspect ? state.selectedOfflineStepId : null,
     manualFocus: keepInspect,
     focusVisitKey: keepInspect ? state.focusVisitKey : null,
+    dwellElapsedMs: 0,
   };
 }
 
 function stops(state: PlayerState): number[] {
-  const plan = currentPlan(state);
-  return state.expanded ? plan.stepStops : plan.stageStops;
+  return currentPlan(state).stepStops;
 }
 
 function neighborStop(state: PlayerState, direction: -1 | 1): number {
@@ -124,6 +130,14 @@ function reachableVisit(state: PlayerState, stepId: OnlineStepId, visitKey?: str
   }
   const started = [...visits].reverse().find((visit) => visit.startMs <= state.playheadMs);
   return started ?? visits[0];
+}
+
+function playMax(state: PlayerState): number {
+  const plan = currentPlan(state);
+  if (plan.waitPoint && !state.confirmed.supplementedApplicationId) {
+    return plan.waitPoint.atMs;
+  }
+  return plan.durationMs;
 }
 
 export function reducePlayer(state: PlayerState, command: PlayerCommand): PlayerState {
@@ -146,11 +160,15 @@ export function reducePlayer(state: PlayerState, command: PlayerCommand): Player
         playheadMs: 0,
         confirmed: defaultConfirmed(state.scenarioId),
         focusVisitKey: null,
+        selectedOfflineStepId: null,
         manualFocus: false,
         evidenceClaimId: null,
         inspection: null,
+        expanded: false,
         anchorNowMs: null,
         anchorPlayheadMs: 0,
+        dwellElapsedMs: 0,
+        lastTickNowMs: null,
       };
     }
     case "pause":
@@ -167,8 +185,11 @@ export function reducePlayer(state: PlayerState, command: PlayerCommand): Player
         status: "playing",
         manualFocus: false,
         focusVisitKey: null,
+        selectedOfflineStepId: null,
+        expanded: false,
         anchorNowMs: null,
         anchorPlayheadMs: state.playheadMs,
+        lastTickNowMs: null,
       };
     case "setRate": {
       const rate: Rate = command.rate;
@@ -191,7 +212,7 @@ export function reducePlayer(state: PlayerState, command: PlayerCommand): Player
       if (state.status === "waiting" && command.direction === 1) {
         return state;
       }
-      return applySeek({ ...state, manualFocus: false }, neighborStop(state, command.direction));
+      return applySeek({ ...state, manualFocus: false, expanded: false }, neighborStop(state, command.direction));
     case "restart":
     case "replay": {
       const runSeq = state.runSeq + 1;
@@ -217,9 +238,13 @@ export function reducePlayer(state: PlayerState, command: PlayerCommand): Player
         status: "playing",
         anchorPlayheadMs: state.playheadMs,
         focusVisitKey: null,
+        selectedOfflineStepId: null,
         manualFocus: false,
         evidenceClaimId: null,
+        expanded: false,
         anchorNowMs: null,
+        dwellElapsedMs: 0,
+        lastTickNowMs: null,
       };
     }
     case "selectNode": {
@@ -232,15 +257,31 @@ export function reducePlayer(state: PlayerState, command: PlayerCommand): Player
           ...pauseAt(state, state.playheadMs),
           evidenceClaimId: null,
           focusVisitKey: null,
+          selectedOfflineStepId: null,
           manualFocus: true,
+          expanded: true,
         };
       }
       const active = visit.startMs <= state.playheadMs && state.playheadMs < visit.endMs;
       return {
         ...applySeek(state, active ? state.playheadMs : visit.startMs),
         expanded: true,
+        selectedOfflineStepId: null,
         focusVisitKey: visit.key,
         manualFocus: true,
+      };
+    }
+    case "selectOffline": {
+      if (state.status === "ready") {
+        return state;
+      }
+      return {
+        ...pauseAt(state, state.playheadMs),
+        selectedOfflineStepId: command.stepId,
+        focusVisitKey: null,
+        manualFocus: true,
+        expanded: true,
+        evidenceClaimId: null,
       };
     }
     case "selectClaim": {
@@ -277,19 +318,19 @@ export function reducePlayer(state: PlayerState, command: PlayerCommand): Player
       if (state.status === "ready") {
         return state;
       }
-      return {
-        ...pauseAt(state, state.playheadMs),
-        inspection: { mode: "offline", stepIndex: OFFLINE_STEP_IDS.indexOf(command.stepId ?? "K1") },
-        evidenceClaimId: null,
-        inspectionReturnStatus: state.status === "playing" ? "paused" : state.status,
-      };
+      return reducePlayer(state, {
+        type: "selectOffline",
+        stepId: command.stepId ?? "K1",
+      });
     case "closeInspection": {
-      if (!state.inspection) return state;
-      const restored = state.inspectionReturnStatus ?? "paused";
+      if (!state.inspection && !state.selectedOfflineStepId && !state.expanded) return state;
+      const restored = state.inspectionReturnStatus ?? (state.status === "playing" ? "paused" : state.status);
       return {
         ...state,
         inspection: null,
         inspectionReturnStatus: null,
+        selectedOfflineStepId: null,
+        expanded: false,
         status: restored === "playing" ? "paused" : restored,
       };
     }
@@ -308,33 +349,59 @@ export function reducePlayer(state: PlayerState, command: PlayerCommand): Player
     case "setExpanded":
       return command.expanded
         ? { ...state, expanded: true }
-        : { ...state, expanded: false, manualFocus: false, focusVisitKey: null, evidenceClaimId: null };
+        : {
+            ...state,
+            expanded: false,
+            manualFocus: false,
+            focusVisitKey: null,
+            selectedOfflineStepId: null,
+            evidenceClaimId: null,
+          };
     case "tick": {
       if (command.runId !== state.runId || state.status !== "playing") {
         return state;
       }
+      if (state.lastTickNowMs === null) {
+        return {
+          ...state,
+          lastTickNowMs: command.nowMs,
+          anchorNowMs: command.nowMs,
+        };
+      }
+      const delta = Math.max(0, command.nowMs - state.lastTickNowMs);
+      let dwellElapsedMs = state.dwellElapsedMs + delta;
+      let playheadMs = state.playheadMs;
       const plan = currentPlan(state);
-      const max =
-        plan.waitPoint && !state.confirmed.supplementedApplicationId
-          ? plan.waitPoint.atMs
-          : plan.durationMs;
-      const anchorNow = state.anchorNowMs ?? command.nowMs;
-      const playheadMs = settlePlayhead(
-        {
-          nowMs: anchorNow,
-          playheadMs: state.anchorPlayheadMs,
-          rate: state.rate,
-        },
-        command.nowMs,
-        max,
-      );
-      const status = statusAt(state, playheadMs);
+      const max = playMax(state);
+      while (dwellElapsedMs >= STOP_DWELL_MS) {
+        const upcoming = nextStepStop(plan.stepStops, playheadMs);
+        const next = Math.min(max, upcoming);
+        if (next === playheadMs) {
+          dwellElapsedMs = 0;
+          break;
+        }
+        playheadMs = next;
+        dwellElapsedMs -= STOP_DWELL_MS;
+        const arrived = statusAt({ ...state, playheadMs }, playheadMs);
+        if (arrived === "waiting" || arrived === "ended") {
+          return {
+            ...state,
+            playheadMs,
+            status: arrived,
+            dwellElapsedMs: 0,
+            lastTickNowMs: null,
+            anchorNowMs: null,
+            anchorPlayheadMs: playheadMs,
+          };
+        }
+      }
       return {
         ...state,
         playheadMs,
-        status: status === "paused" ? "playing" : status,
-        anchorNowMs: anchorNow,
-        anchorPlayheadMs: state.anchorPlayheadMs,
+        dwellElapsedMs,
+        lastTickNowMs: command.nowMs,
+        anchorNowMs: state.anchorNowMs ?? command.nowMs,
+        anchorPlayheadMs: playheadMs,
       };
     }
     case "hidePage":
@@ -352,4 +419,8 @@ export function explainUnreachable(stepId: OnlineStepId): string {
     return "未知步骤";
   }
   return `${stepId} 在当前情景中未执行或尚不可达`;
+}
+
+export function isOfflineStepId(stepId: string): stepId is OfflineStepId {
+  return OFFLINE_STEP_IDS.includes(stepId as OfflineStepId);
 }
