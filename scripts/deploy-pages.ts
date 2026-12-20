@@ -47,6 +47,26 @@ function gitConfig(cwd: string, key: string): string {
   }
 }
 
+function githubToken(): string {
+  return process.env.GITHUB_TOKEN || process.env.GH_TOKEN || "";
+}
+
+function pushPages(cwd: string): void {
+  const token = githubToken();
+  const pushArgs = ["push", "-f", "origin", `HEAD:${PAGES_BRANCH}`];
+  if (!token) {
+    run("git", pushArgs, cwd);
+    return;
+  }
+
+  const basic = Buffer.from(`x-access-token:${token}`, "utf8").toString("base64");
+  run(
+    "git",
+    ["-c", `http.extraheader=AUTHORIZATION: basic ${basic}`, ...pushArgs],
+    cwd,
+  );
+}
+
 if (!existsSync(indexPath)) {
   console.error("未找到 dist/index.html。请先运行 npm run build:pages。");
   process.exit(1);
@@ -76,7 +96,7 @@ try {
   run("git", ["add", "-A"], publishDir);
   run("git", ["commit", "-m", "chore: publish GitHub Pages"], publishDir);
   run("git", ["remote", "add", "origin", originUrl], publishDir);
-  run("git", ["push", "-f", "origin", `HEAD:${PAGES_BRANCH}`], publishDir);
+  pushPages(publishDir);
   console.log(`已将 dist 发布到 origin/${PAGES_BRANCH}。入口：https://agile-spark.github.io/agent-3d/`);
 } finally {
   rmSync(publishDir, { recursive: true, force: true });
