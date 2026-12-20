@@ -88,7 +88,7 @@
 | Q06 | 工程测试 / 构建 | — / 待验 / `tests/q06-validate.test.ts` 覆盖七份计划通过、T4 终点 ±1ms、重复键、非正时长；未逐项注入非法引用、同轨重叠、越界事件、先用后有源、多次重试 |
 | Q07 | 播放测试 / 时钟 | — / 待验 / `tests/q07-clock.test.ts` 覆盖 0.5×/1×/2× 累计 7 秒、暂停不推进、重播后旧 runId、hidePage；未测隐藏后返回须手动继续，也未测 App 层 `requestAnimationFrame` |
 | Q08 | 播放测试 / 控制器 | — / 待验 / `tests/q08-controller.test.ts` 覆盖 31/32/36 停点、活动换焦、关闭证据、ready 不能单步；未完整区分 waiting/ended，未测总览阶段停点、不可达只解释、关闭查看后恢复等待或片尾 |
-| Q09 | 联调 QA / 最小原型 | — / 未开工 / 仓库无六情景浏览器实跑记录；`docs/agent-demo-acceptance.md:21` 仍为待领 |
+| Q09 | 联调 QA / 最小原型 | — / 通过 / [docs/q09-browser-run.md](./q09-browser-run.md) |
 | Q10 | 流程 QA / I1–I3、P1–P4、T1–T4 | — / 未开工 / 无对应测试文件或操作记录；镜头实现见 D19 |
 | Q11 | 检索 QA / R1–R6、K1–K5 | — / 未开工 / 无对应测试文件或操作记录；镜头实现见 D20、D21 |
 | Q12 | 业务 QA / M1–M4 | — / 未开工 / 无对应测试文件或操作记录；镜头实现见 D22 |
