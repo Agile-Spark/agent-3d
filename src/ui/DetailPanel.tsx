@@ -15,6 +15,18 @@ export function DetailPanel({ frame }: Props) {
       </div>
       <h3 className="mb-2 font-semibold">{detail.title}</h3>
       <p className="mb-3 text-sm leading-6">{detail.explanation}</p>
+      <div className="mb-3" aria-label="本步进度">
+        <div className="mb-1 flex items-center justify-between text-xs text-[#6b5a40]">
+          <span>localProgress</span>
+          <span>{Math.round(detail.localProgress * 100)}%</span>
+        </div>
+        <div className="h-2 overflow-hidden rounded bg-[#efe4cc]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(detail.localProgress * 100)}>
+          <div
+            className="h-full bg-[#1f4f6b]"
+            style={{ width: `${Math.min(100, Math.max(0, detail.localProgress * 100))}%` }}
+          />
+        </div>
+      </div>
       <dl className="space-y-2 text-sm">
         <div>
           <dt className="text-xs text-[#6b5a40]">输入</dt>

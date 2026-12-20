@@ -9,6 +9,7 @@ import type {
   Projection,
   TeachingCompare,
 } from "../../types/contract";
+import { verifyDraft } from "./verify";
 
 function isFactPayload(
   event: PlanEvent,
@@ -73,23 +74,38 @@ function applyEvent(
       break;
     case "verify_block":
       if ("wrongValue" in event.payload && "correctValue" in event.payload) {
+        const result = verifyDraft(state.draft, state.facts);
         const compare: TeachingCompare = {
           wrongValue: event.payload.wrongValue,
           correctValue: event.payload.correctValue,
           label: "已拦截",
         };
         state.teachingCompare = compare;
+        state.verifyPassed = false;
         if (state.draft) {
           state.draft = { ...state.draft, status: "blocked" };
         }
+        if (result.passed) {
+          state.notes = [...state.notes, "拦截事件已提交，运行时复核未发现字段冲突"];
+        }
       }
       break;
-    case "verify_pass":
-      state.verifyPassed = true;
-      if (state.draft) {
-        state.draft = { ...state.draft, status: "passed" };
+    case "verify_pass": {
+      const result = verifyDraft(state.draft, state.facts);
+      if (result.passed) {
+        state.verifyPassed = true;
+        if (state.draft) {
+          state.draft = { ...state.draft, status: "passed" };
+        }
+      } else {
+        state.verifyPassed = false;
+        if (state.draft) {
+          state.draft = { ...state.draft, status: "blocked" };
+        }
+        state.notes = [...state.notes, `运行时核验未通过：${result.reasons.join("；")}`];
       }
       break;
+    }
     case "deliver_sentence":
       if ("messageId" in event.payload && "segments" in event.payload) {
         const message: ChatMessage = {
@@ -161,3 +177,6 @@ export function project(plan: Plan, playheadMs: number): Projection {
 export function factValue(projection: Projection, factId: string): string | undefined {
   return projection.facts.find((fact) => fact.id === factId)?.value;
 }
+
+export { verifyDraft } from "./verify";
+export { evaluateMerge, MERGE_SAMPLES } from "./merge";

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   ATTENTION_MASK,
   GENERATION_TOKENS,
@@ -6,6 +7,9 @@ import {
   QUERY_POINT,
   RETRIEVAL_CANDIDATES,
 } from "../content/scenes";
+import { MERGE_SAMPLES, evaluateMerge } from "../core/project/merge";
+import { verifyDraft } from "../core/project/verify";
+import { canStartOrchestration, normalizeQuestion } from "../core/intake";
 import { NODE_SPECS, QUERY_TOKENS, QUERY_VECTOR } from "../content/chain";
 import { STEPS } from "../content/steps";
 import type { Frame, PlayerCommand, StepId } from "../types/contract";
@@ -169,9 +173,43 @@ export function NodeInterior({ frame, dispatch, stepId }: Props) {
 }
 
 function LensBody({ frame, stepId, progress }: { frame: Frame; stepId: StepId; progress: number }) {
+  if (stepId === "I2") {
+    return <IntakeCheck frame={frame} />;
+  }
+  if (stepId === "I3") {
+    return (
+      <p>
+        会话标签：{frame.session.company} · {frame.session.role} · 可读 {frame.session.readable.join("、")}。
+        权限不由提问文本决定。
+      </p>
+    );
+  }
+  if (stepId === "P2") {
+    return (
+      <p>
+        参数追踪：提问「{frame.question}」；会话 {frame.session.role}。
+        单号、城市、报价来自原文，人群来自会话。
+      </p>
+    );
+  }
   if (stepId === "P4") {
-    return <p>单号 → 工具轨{frame.graphNodes.some((node) => node.lane === "retrieval" && node.reachable)
-      ? " ｜ 城市、类别、人群 → 检索轨" : " ｜ 无制度查询需求"}</p>;
+    return (
+      <p>
+        单号 → 工具轨{frame.graphNodes.some((node) => node.lane === "retrieval" && node.reachable)
+          ? " ｜ 城市、类别、人群 → 检索轨" : " ｜ 无制度查询需求"}
+        。仅检索样例（仅断言）：无单号但需制度时只开检索轨，不等工具。不新增用户情景。
+      </p>
+    );
+  }
+  if (stepId === "R1") {
+    return <QueryRewrite frame={frame} />;
+  }
+  if (stepId === "R2") {
+    return (
+      <p>
+        两路共用过滤：本企业、{frame.session.readable.join("、")}、当前有效版本。不展示受限条款内容。
+      </p>
+    );
   }
   if (stepId === "R3" || stepId === "G2") {
     return <CompareVectors frame={frame} stepId={stepId} />;
@@ -182,8 +220,14 @@ function LensBody({ frame, stepId, progress }: { frame: Frame; stepId: StepId; p
   if (stepId === "M1") {
     return <JoinWait frame={frame} />;
   }
+  if (stepId === "M2") {
+    return <CaliberBoard frame={frame} />;
+  }
   if (stepId === "M3") {
     return <FormulaBoard frame={frame} />;
+  }
+  if (stepId === "M4") {
+    return <ContextBoard frame={frame} />;
   }
   if (typeof stepId === "string" && stepId.startsWith("G")) {
     return <GenerationBoard frame={frame} stepId={stepId} progress={progress} />;
@@ -219,6 +263,71 @@ function CompareVectors({ frame, stepId }: { frame: Frame; stepId: StepId }) {
         <GenerationTokens frame={frame} />
         <p className="hint">每个 Token 保留一条向量，不池化。</p>
       </div>
+    </div>
+  );
+}
+
+function IntakeCheck({ frame }: { frame: Frame }) {
+  const normalized = normalizeQuestion(frame.question);
+  return (
+    <div>
+      <p>原文：{normalized.original || "（空）"}</p>
+      <p>去首尾空白：{normalized.trimmed || "（空）"}</p>
+      <p>{canStartOrchestration(frame.question) ? "非空，可启动编排。" : "空白样例不启动编排。"}</p>
+      <p className="hint">空白样例（仅断言）：「   」去首尾空白后为空，不启动编排。不新增用户情景。</p>
+    </div>
+  );
+}
+
+function QueryRewrite({ frame }: { frame: Frame }) {
+  const hasId = frame.question.includes("TR-");
+  return (
+    <div>
+      <p>查询去掉单号{hasId ? "（原文单号不进入检索句）" : ""}与报价，保留城市、人群和住宿类别。</p>
+      <p>检索句：普通员工 上海 住宿 每晚 上限</p>
+      {frame.price !== null ? <p className="hint">报价 {frame.price} 留给计算，不写入查询。</p> : null}
+    </div>
+  );
+}
+
+function CaliberBoard({ frame }: { frame: Frame }) {
+  const live = evaluateMerge({
+    price: frame.price,
+    limit: hasFact(frame, "B.limit") ? Number(factValue(frame, "B.limit")) : null,
+    priceCity: frame.price !== null ? "上海" : null,
+    limitCity: hasFact(frame, "B.limit") ? "上海" : null,
+    priceUnit: frame.price !== null ? "元/晚" : null,
+    limitUnit: hasFact(frame, "B.limit") ? "元/晚" : null,
+  });
+  return (
+    <div className="merge-samples">
+      <p>当前口径：{live.reason}</p>
+      <ul>
+        {Object.entries(MERGE_SAMPLES).map(([name, sample]) => {
+          const result = evaluateMerge(sample);
+          return (
+            <li key={name}>
+              {name}：{result.reason}
+              {result.delta !== null ? ` · 差额 ${result.delta}` : ""}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="hint">上列缺值、零值、相等和口径不一致样例只用于核对规则，不新增用户情景。</p>
+    </div>
+  );
+}
+
+function ContextBoard({ frame }: { frame: Frame }) {
+  return (
+    <div>
+      <p>上下文只带可用原文、事实及来源，不携带完整会话身份。</p>
+      <ul>
+        <li>问题：{frame.question}</li>
+        {frame.facts.map((fact) => (
+          <li key={fact.id}>{fact.id} = {fact.value}{fact.unit ?? ""} · {fact.source}</li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -337,9 +446,56 @@ function FormulaBoard({ frame }: { frame: Frame }) {
 function GenerationBoard({ frame, stepId, progress }: { frame: Frame; stepId: StepId; progress: number }) {
   const decode = decodeView(frame);
   const maskStep = frame.inspection ? frame.scene.localStepIndex : Math.min(3, Math.floor(progress * 4));
+  const [tokenMode, setTokenMode] = useState<"token" | "id">("token");
+  const tokens = hasFact(frame, "B.limit")
+    ? GENERATION_TOKENS
+    : hasFact(frame, "A.status")
+      ? [
+          { text: "已", id: 11 },
+          { text: "通过", id: 12 },
+        ]
+      : [{ text: "待", id: 1 }];
+  const kvHighlight = frame.inspection && frame.scene.localSteps[frame.scene.localStepIndex] === "查看历史 K/V 复用";
   return (
     <div className="gen-board">
-      {stepId === "G1" || stepId === "G2" ? <GenerationTokens frame={frame} /> : null}
+      {stepId === "G1" ? (
+        <div>
+          <div className="pair">
+            <button type="button" aria-pressed={tokenMode === "token"} onClick={() => setTokenMode("token")}>Token</button>
+            <button type="button" aria-pressed={tokenMode === "id"} onClick={() => setTokenMode("id")}>ID</button>
+          </div>
+          <div className="token-row">
+            {tokens.map((token) => (
+              <span key={`${token.text}-${token.id}`}>{tokenMode === "token" ? token.text : token.id}</span>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {stepId === "G2" ? <GenerationTokens frame={frame} /> : null}
+      {stepId === "G3" ? (
+        <table>
+          <caption>逐 Token 投影 Q / K / V</caption>
+          <tbody>
+            {tokens.map((token, index) => (
+              <tr key={token.id}>
+                <td>{token.text}/{token.id}</td>
+                <td>Q {(GENERATION_VECTORS[index] ?? GENERATION_VECTORS[0]).map((n) => n.toFixed(2)).join(" ")}</td>
+                <td>K {(GENERATION_VECTORS[index] ?? GENERATION_VECTORS[0]).map((n) => (n * 0.8).toFixed(2)).join(" ")}</td>
+                <td>V {(GENERATION_VECTORS[index] ?? GENERATION_VECTORS[0]).map((n) => (n * 1.1).toFixed(2)).join(" ")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+      {stepId === "G5" ? (
+        <div>
+          <p>层内：多头合并后加回残差 X 得到 Y，再归一化与前馈，最后加回 Y。</p>
+          <p className="hint">其他层折叠为重复堆叠，不虚构总层数。</p>
+        </div>
+      ) : null}
+      {stepId === "G8" ? (
+        <p>{frame.draft ? (frame.draft.complete ? "已还原为完整待核验草稿，仍未交付。" : "草稿被截断，不作成功交付。") : "尚未还原草稿。"}</p>
+      ) : null}
       {stepId === "G4" ? (
         <table>
           <caption>第 2 行 · {frame.scene.localSteps[maskStep]}，未来列不参与</caption>
@@ -368,6 +524,27 @@ function GenerationBoard({ frame, stepId, progress }: { frame: Frame; stepId: St
             ))}
           </div>}
           <p className="hint">候选可以显示尚未选中的词；序列区只显示已写入的词。已追加 {decode.appended.length} 枚。</p>
+          {stepId === "G7" ? (
+            <div className={kvHighlight ? "kv-cache is-focus" : "kv-cache"} aria-label="历史 K/V 复用">
+              <strong>历史 K/V 缓存</strong>
+              <p>已有前缀的 K、V 复用，本轮只为新位置续算 Q。手动往返原理步号不增写 Token。</p>
+              <ul>
+                {(decode.prefix || decode.appended.length > 0
+                  ? [...(decode.prefix ? [decode.prefix] : []), ...decode.appended]
+                  : ["（尚无已写入 Token）"]
+                ).map((token, index, all) => (
+                  <li key={`${token}-${index}`}>
+                    位置 {index + 1} · {token} · K/V 已缓存
+                    {all.length === 1 && decode.appended.length === 0
+                      ? ""
+                      : index < all.length - 1
+                        ? " · 复用"
+                        : " · 本轮新写入"}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -375,20 +552,30 @@ function GenerationBoard({ frame, stepId, progress }: { frame: Frame; stepId: St
 }
 
 function VerifyBoard({ frame }: { frame: Frame }) {
+  const runtime = verifyDraft(frame.draft, frame.facts);
   return (
     <div className="verify-board">
       {frame.draft ? (
         <div>
           <div>草稿状态：{frame.draft.status === "pending" ? "待核验" : frame.draft.status === "blocked" ? "已拦截" : "通过"}</div>
-          {frame.draft.fields.map((field, index) => (
-            <div key={field.name} className={frame.draft?.status !== "pending" || frame.scene.localProgress * frame.draft.fields.length >= index ? "checked" : ""}>
-              {field.name}：{field.value} · 来源 {field.source}
+          <div>运行时逐字段核验：{runtime.passed ? "通过" : "未通过"}{runtime.complete ? "" : " · 草稿不完整"}</div>
+          {runtime.checks.map((field, index) => (
+            <div key={field.name} className={frame.draft?.status !== "pending" || frame.scene.localProgress * (frame.draft?.fields.length ?? 0) >= index ? "checked" : ""}>
+              {field.name}：{field.value} · 来源 {field.source} · {field.ok ? "一致" : field.note}
             </div>
           ))}
         </div>
       ) : (
         <p>草稿尚未生成，或本情景使用安全模板。</p>
       )}
+      <details>
+        <summary>核验样例（仅断言，不新增情景）</summary>
+        <ul>
+          <li>缺来源：{verifyDraft({ complete: true, status: "pending", fields: [{ name: "差额", value: "50 元/晚", source: "" }] }, frame.facts).reasons.join("；")}</li>
+          <li>单位不符：{verifyDraft({ complete: true, status: "pending", fields: [{ name: "差额", value: "50 元", source: "C.delta" }] }, frame.facts).reasons.join("；") || "当前时刻尚无 C.delta，待事实提交后再核"}</li>
+          <li>不完整草稿：{verifyDraft({ complete: false, status: "pending", fields: [{ name: "申请状态", value: "已通过", source: "A.status" }] }, frame.facts).reasons.join("；")}</li>
+        </ul>
+      </details>
       {frame.teachingCompare ? (
         <div className="blocked-compare">
           <strong>{frame.teachingCompare.label}对照</strong>

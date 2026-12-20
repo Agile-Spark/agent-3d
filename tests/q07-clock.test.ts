@@ -29,4 +29,38 @@ describe("Q07 时钟", () => {
     state = reducePlayer(state, { type: "hidePage" });
     expect(state.status).toBe("paused");
   });
+
+  it("隐藏后返回须手动继续，暂停态拒绝推进", () => {
+    let state = reducePlayer(createInitialState("S0"), { type: "send" });
+    const runId = state.runId;
+    state = reducePlayer(state, { type: "tick", nowMs: 0, runId });
+    state = reducePlayer(state, { type: "tick", nowMs: 1500, runId });
+    expect(state.playheadMs).toBe(1500);
+    state = reducePlayer(state, { type: "hidePage" });
+    expect(state.status).toBe("paused");
+    const hiddenAt = state.playheadMs;
+    state = reducePlayer(state, { type: "tick", nowMs: 9000, runId });
+    expect(state.playheadMs).toBe(hiddenAt);
+    expect(state.status).toBe("paused");
+    state = reducePlayer(state, { type: "resume" });
+    expect(state.status).toBe("playing");
+    state = reducePlayer(state, { type: "tick", nowMs: 10000, runId });
+    state = reducePlayer(state, { type: "tick", nowMs: 11000, runId });
+    expect(state.playheadMs).toBe(hiddenAt + 1000);
+  });
+
+  it("换情景后旧回调不改变新运行", () => {
+    let state = reducePlayer(createInitialState("S0"), { type: "send" });
+    const firstRun = state.runId;
+    state = reducePlayer(state, { type: "tick", nowMs: 0, runId: firstRun });
+    state = reducePlayer(state, { type: "tick", nowMs: 2000, runId: firstRun });
+    state = reducePlayer(state, { type: "selectScenario", scenarioId: "S2" });
+    const nextRun = state.runId;
+    expect(nextRun).not.toBe(firstRun);
+    state = reducePlayer(state, { type: "send" });
+    const sentRun = state.runId;
+    state = reducePlayer(state, { type: "tick", nowMs: 8000, runId: firstRun });
+    expect(state.playheadMs).toBe(0);
+    expect(state.runId).toBe(sentRun);
+  });
 });

@@ -16,6 +16,7 @@ interface Props {
 export function GraphPanel({ frame, dispatch }: Props) {
   const stageRef = useRef<HTMLElement>(null);
   const origin = useRef<{ id: StepId; top: number } | null>(null);
+  const skipInsideFocus = useRef(false);
   const [group, setGroup] = useState<string | null>(null);
   const inside = frame.expanded || Boolean(frame.inspection);
   const inspectId = inside ? frame.detail.stepId : null;
@@ -32,11 +33,18 @@ export function GraphPanel({ frame, dispatch }: Props) {
       stage.querySelector<HTMLElement>(".evidence-banner, .principle-bar")?.focus({ preventScroll: true });
       stage.scrollIntoView({ block: "start" });
       return () => {
-        if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+        if (trigger instanceof HTMLElement && trigger.isConnected) {
+          trigger.focus({ preventScroll: true });
+          skipInsideFocus.current = true;
+        }
         window.scrollTo(0, top);
       };
     }
     if (inside) {
+      if (skipInsideFocus.current) {
+        skipInsideFocus.current = false;
+        return;
+      }
       const back = stage.querySelector<HTMLElement>(".bar.inside .back, .principle-bar, .evidence-banner");
       (back ?? stage).focus({ preventScroll: true });
     } else if (origin.current) {

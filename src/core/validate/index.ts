@@ -23,6 +23,7 @@ export function validatePlan(plan: Plan): ValidationIssue[] {
         stepId: visit.stepId,
         message: "引用了未知步骤",
       });
+      continue;
     }
     if (keys.has(visit.key)) {
       issues.push({
@@ -50,7 +51,11 @@ export function validatePlan(plan: Plan): ValidationIssue[] {
 
   const byLane = new Map<string, Visit[]>();
   for (const visit of plan.visits) {
-    const lane = STEPS[visit.stepId].lane;
+    const step = STEPS[visit.stepId];
+    if (!step) {
+      continue;
+    }
+    const lane = step.lane;
     const list = byLane.get(lane) ?? [];
     list.push(visit);
     byLane.set(lane, list);
@@ -156,4 +161,17 @@ export function mutateAndValidate(
   const draft: Plan = structuredClone(plan);
   mutate(draft);
   return validatePlan(draft);
+}
+
+export function validateUnknownStep(plan: Plan): ValidationIssue[] {
+  const draft = structuredClone(plan);
+  const first = draft.visits[0];
+  if (!first) {
+    return [];
+  }
+  const broken = {
+    ...draft,
+    visits: [{ ...first, stepId: "ZZ" }, ...draft.visits.slice(1)],
+  };
+  return validatePlan(broken as unknown as Plan);
 }
