@@ -11,7 +11,9 @@
     "test": "vitest run",
     "validate": "tsx scripts/validate-content.ts",
     "build": "npm run validate && tsc --noEmit -p tsconfig.app.json && vite build",
+    "build:pages": "npm run validate && tsc --noEmit -p tsconfig.app.json && vite build --base /agent-3d/",
     "preview": "vite preview",
+    "deploy": "npm run check && npm run build:pages && tsx scripts/deploy-pages.ts",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
