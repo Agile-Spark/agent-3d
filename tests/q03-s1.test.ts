@@ -13,15 +13,30 @@ describe("Q03 S1 等待与撤销", () => {
     expect(before.durationMs).toBe(17000);
     let state = at("S1", 17000);
     expect(assembleFrame(state).status).toBe("waiting");
+    expect(assembleFrame(state).status).not.toBe("ended");
     state = reducePlayer(state, { type: "seek", atMs: 20000 });
     expect(state.playheadMs).toBe(17000);
     state = reducePlayer(state, { type: "step", direction: 1 });
     expect(state.playheadMs).toBe(17000);
     state = reducePlayer(state, { type: "resume" });
     expect(state.status).toBe("waiting");
+    const playing = reducePlayer(createInitialState("S1"), { type: "send" });
+    const ticked = reducePlayer(playing, { type: "tick", nowMs: 20000, runId: playing.runId });
+    const afterTick = reducePlayer(ticked, { type: "tick", nowMs: 40000, runId: playing.runId });
+    expect(afterTick.playheadMs).toBe(17000);
+    expect(afterTick.status).toBe("waiting");
   });
 
-  it("补充后可继续，退至 w 保留，退至 w-1 撤销", () => {
+  it("未确认时点节点不可越界", () => {
+    const state = at("S1", 17000);
+    const blocked = reducePlayer(state, { type: "selectNode", stepId: "R4" });
+    expect(blocked.playheadMs).toBe(17000);
+    expect(assembleFrame(blocked).detail.blockedReason).toContain("补充");
+    const tool = reducePlayer(state, { type: "selectNode", stepId: "T1" });
+    expect(tool.playheadMs).toBe(17000);
+  });
+
+  it("补充后可继续，退至 w 保留，退至 w-1 撤销并清空后续，再前进仍需补充", () => {
     let state = at("S1", 17000);
     state = reducePlayer(state, { type: "supplement" });
     expect(state.confirmed.supplementedApplicationId).toBe("TR-042");
@@ -31,13 +46,19 @@ describe("Q03 S1 等待与撤销", () => {
     state = reducePlayer(state, { type: "pause" });
     state = reducePlayer(state, { type: "seek", atMs: 17000 });
     expect(state.confirmed.supplementedApplicationId).toBe("TR-042");
+    state = reducePlayer(state, { type: "seek", atMs: 40000 });
+    expect(assembleFrame(state).facts.some((fact) => fact.id === "A.status")).toBe(true);
     state = reducePlayer(state, { type: "seek", atMs: 16999 });
     expect(state.confirmed.supplementedApplicationId).toBeNull();
     expect(assembleFrame(state).messages.some((message) => message.id === "user-supplement")).toBe(
       false,
     );
+    expect(assembleFrame(state).facts).toHaveLength(0);
+    expect(assembleFrame(state).claims).toHaveLength(0);
     state = reducePlayer(state, { type: "seek", atMs: 17000 });
     expect(assembleFrame(state).status).toBe("waiting");
+    state = reducePlayer(state, { type: "seek", atMs: 20000 });
+    expect(state.playheadMs).toBe(17000);
   });
 
   it("首屏与已发送 0ms 可区分", () => {

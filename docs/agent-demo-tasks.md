@@ -27,16 +27,16 @@
 | ID | 主责 / 写入范围 | 前置 | 交付物与完成条件 | 负责人 / 状态 / 链接 |
 | --- | --- | --- | --- | --- |
 | D01 | 工程 / 根目录 | — | 按 [质量检查与交付规范](../.agents/rules/quality.md) 配置 ESLint、严格类型检查、单测、构建与统一 `check`；提供安装、启动和预览说明，验证正常通过及违规阻断 | — / 已完成 / `package.json:8-14`、`eslint.config.js`、`tsconfig.app.json:21`、`README.md:9-21`、`.github/workflows/check.yml` |
-| D02 | 架构 / 共享类型、样例 | — | 按架构 §3 定义步骤、情景、实例、事件、事实、消息片段、断言、Plan、Frame 和控制命令；给出首屏、32 秒、S1 等待、片尾样例供各线对接，区分可见数据与底稿 | — / 待验 / `src/types/contract.ts`、`src/content/samples.ts:5-28`、`src/content/public.ts`、`src/content/fixtures.ts`；样例函数无测试或界面引用 |
-| D03 | 交互 / 图谱与分镜 | — | 交付[交互与动画分镜设计](./agent-demo-storyboard.md)与[可点击全景](./storyboard/chain.html)，可进入各节点、查看内部结构、沿上下游走查并返回；补充并行查证、模型解码、答案溯源关键帧及窄屏说明，标清焦点、回流/重试、跳过、两类标识，记录评审结论 | — / 待验 / `docs/agent-demo-storyboard.md:3` 仍标「D03 待评审」，`:45-47`、`:60-95`、`:196-228`；`docs/storyboard/chain.html:137-190` |
+| D02 | 架构 / 共享类型、样例 | — | 按架构 §3 定义步骤、情景、实例、事件、事实、消息片段、断言、Plan、Frame 和控制命令；给出首屏、32 秒、S1 等待、片尾样例供各线对接，区分可见数据与底稿 | — / 已完成 / `src/types/contract.ts`、`src/content/samples.ts:5-28`；`tests/d02-samples.test.ts` 引用首屏、32 秒、S1 等待、片尾样例并核对可见数据 |
+| D03 | 交互 / 图谱与分镜 | — | 交付[交互与动画分镜设计](./agent-demo-storyboard.md)与[可点击全景](./storyboard/chain.html)，可进入各节点、查看内部结构、沿上下游走查并返回；补充并行查证、模型解码、答案溯源关键帧及窄屏说明，标清焦点、回流/重试、跳过、两类标识，记录评审结论 | — / 待验 / 待主人评审。`docs/agent-demo-storyboard.md:3` 仍标「D03 待评审」，未伪造评审结论 |
 | D04 | 内容 / `content/` 在线目录、S0 | D01、D02 | 录入需求 §4 的 32 步、讲解、四栏内容、状态变化、时长和事件定义；S0 维护 U/S/A/B 与 C 的来源关系，字段与制度原文按需求 §2 校对 | — / 已完成 / `src/content/steps.ts:3-36`、`:46-505`；`src/content/fixtures.ts:91-104`；`src/content/public.ts:3-7`；`src/core/plan/index.ts:170-219`、`:497-536`；`tests/q01-baseline.test.ts:6-16` |
 | D05 | 内容 / `content/` S1–S5 | D04 | 五份差异数据、追问/拒绝/部分答复模板及故障点；S2 无同事记录，S3 无可用上海住宿条款，S5 错值仅作核验输入 | — / 已完成 / `src/content/fixtures.ts:29-88`；`src/content/public.ts:16-46`；`src/core/plan/index.ts:284-341`、`:344-381`、`:397-472`、`:474-492`；`tests/q04-s2-s5.test.ts`、`tests/q05-s3-s4.test.ts` |
 | D06 | 核心 / `core/plan` 主线 | D01、D02 | 纯函数拼接串行及并行段，分支取最大结束时间；生成唯一 `Plan.events`、实例、实际时长、阶段停点和实例起止停点，去重升序；S0 样例 90 秒 | — / 已完成 / `src/core/plan/index.ts:55-69`、`:89-157`、`:382-383`；S0 实例 32 个、`durationMs=90000`；`tests/q02-s0.test.ts:9-20`、`tests/q08-controller.test.ts:8-12` |
 | D07 | 核心 / `core/project` 主线 | D01、D02 | 从空状态按 `atMs <= t` 重放，同刻先提交全部结束再转移；派生活动实例、步骤差异、进度、事实、消息和断言。M2 校口径、M3 算差额，交付后才有对应引用 | — / 已完成 / `src/core/project/index.ts:134-159`；`src/player/frame.ts:46-56`；`tests/q02-s0.test.ts:22-60` |
 | D08 | 核心 / `core/plan` 变体 | D05、D06 | 依架构 §4.1 展开选路、等待、一次重试及跳过；S1 两计划保留相同 `waitPoint.atMs`，重试有独立实例键；未走分支无实例，不固定总时长 | — / 已完成 / `src/core/plan/index.ts:284-341`、`:344-355`、`:376-381`；S1 未补充 17s / 补充后 74s，S3 109s，S4 90s；`tests/q03-s1.test.ts:8-12`、`tests/q05-s3-s4.test.ts` |
-| D09 | 核心 / `core/project` 变体 | D05、D07 | 支持同刻追问与补充、拒绝、缺证据和超时；V1 校验完整性、字段、来源及授权，失败丢弃草稿。S5 拦截事件才开放教学对照，安全模板只读可用事实 | — / 待验 / `src/core/project/index.ts:24-51`、`:64-91`；S5 `verify_block` 在 80000ms（`src/core/plan/index.ts:483-489`）；`tests/q03-s1.test.ts`、`tests/q04-s2-s5.test.ts`、`tests/q05-s3-s4.test.ts`。投影按预设事件回放，未见运行时逐字段核验 |
-| D10 | 工程 / 构建前校验 | D04、D08 | 六情景含 S1 前后共七份计划接入构建检查；非法引用、重复键、非正时长、同轨重叠、越界事件、先用后有源、多次重试均阻断并指出情景和步骤 | — / 待验 / `src/core/validate/index.ts:16-136`、`scripts/validate-content.ts`、`package.json:13`；`tests/q06-validate.test.ts` 只注入终点偏移、重复键、非正时长 |
-| D11 | 播放 / `player/clock` | D01、D02 | 单 `requestAnimationFrame`，时间戳锚点驱动，支持测试时钟；变速先结算，暂停取消帧，页面隐藏暂停；按运行编号及播放态过滤旧帧 | — / 待验 / `src/player/clock.ts`、`src/App.tsx:18-47`、`src/player/reducer.ts:172-180`、`:313-344`；`tests/q07-clock.test.ts` 未覆盖页面隐藏后返回须手动继续 |
+| D09 | 核心 / `core/project` 变体 | D05、D07 | 支持同刻追问与补充、拒绝、缺证据和超时；V1 校验完整性、字段、来源及授权，失败丢弃草稿。S5 拦截事件才开放教学对照，安全模板只读可用事实 | — / 已完成 / `src/core/project/verify.ts` 运行时逐字段核验；`src/core/project/index.ts` 在 `verify_pass`/`verify_block` 调用；`tests/d09-verify.test.ts`；浏览器见 [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) Q14、Q16 |
+| D10 | 工程 / 构建前校验 | D04、D08 | 六情景含 S1 前后共七份计划接入构建检查；非法引用、重复键、非正时长、同轨重叠、越界事件、先用后有源、多次重试均阻断并指出情景和步骤 | — / 已完成 / `src/core/validate/index.ts`、`scripts/validate-content.ts`；`tests/q06-validate.test.ts` 逐项注入非法引用、同轨重叠、越界事件、先用后有源、多次重试 |
+| D11 | 播放 / `player/clock` | D01、D02 | 单 `requestAnimationFrame`，时间戳锚点驱动，支持测试时钟；变速先结算，暂停取消帧，页面隐藏暂停；按运行编号及播放态过滤旧帧 | — / 已完成 / `src/player/clock.ts`、`src/App.tsx:18-47`；`tests/q07-clock.test.ts` 覆盖隐藏后返回须手动继续 |
 | D12 | 播放 / `player/` 控制器 | D08、D09、D11 | 单 reducer 管理发送、暂停、继续、速率、定位、单步、重播、换情景；区分首屏和 0ms，等待优先于结束；S1 所有入口受限，回退越界撤销补充并重建计划 | — / 已完成 / `src/player/reducer.ts:18-348`；`src/App.tsx:11-13`；`tests/q03-s1.test.ts`、`tests/q08-controller.test.ts`、`tests/d26-chain.test.ts:110-127` |
 | D13 | 播放 / `player/` 焦点与画面 | D12 | 组装唯一可见 Frame；实现自动/手动焦点、可达性、原理/离线局部步号与证据查看；关闭恢复原位置，不另启时钟，片尾保留结果而无活动实例 | — / 已完成 / `src/player/frame.ts:34-62`、`:302-463`；`tests/q08-controller.test.ts:14-33`、`tests/q02-s0.test.ts:50-59`、`tests/d26-chain.test.ts:21-29`、`:76-108`、`:142-147` |
 
@@ -46,11 +46,11 @@
 
 | ID | 主责 / 写入范围 | 前置 | 交付物与完成条件 | 负责人 / 状态 / 链接 |
 | --- | --- | --- | --- | --- |
-| D14 | 前端 / `ui/shell`、`ui/controls` | D01、D02 | 桌面三栏、六情景示例卡、常驻“模拟演示”、发送与播放条；含总览/展开、前后步、拖动、0.5×/1×/2×、重播及各态可用性 | — / 待验 / `src/App.tsx:73-149`、`src/ui/Controls.tsx`、`src/index.css:168-174`；无浏览器或组件测试 |
-| D15 | 前端 / `ui/graph` | D01、D02 | 固定六阶段、SVG 条件边与可聚焦节点；同时显示并行进度、等待原因、失败及跳过，图标配文字；可选具体执行实例 | — / 待验 / `src/ui/GraphPanel.tsx:79-99`、`:130`、`:155-204`；`src/ui/chainView.ts:121-137`；`tests/d26-chain.test.ts:11-18` 只覆盖节点规格，未测 SVG 边与实例选择 |
-| D16 | 前端 / `ui/detail` | D01、D02 | 32 步共用输入→动作→输出→去向卡、状态变化和 `localProgress`；输出按事件揭示，未选及被阻断步骤只解释原因 | — / 待验 / `src/ui/DetailPanel.tsx`、`src/player/frame.ts:182-264`；详情卡未渲染 `localProgress` |
-| D17 | 前端 / `ui/chat`、`ui/evidence` | D01、D02 | 员工消息、S1 补充、分句交付与可点击断言；按 `claimId` 打开事实与来源，关闭原位返回；无草稿、无字符串猜链接 | — / 待验 / `src/ui/ChatPanel.tsx`、`src/ui/GraphPanel.tsx:108-109`、`:207-227`；`tests/q08-controller.test.ts:26-33` 只测关闭证据不跳时 |
-| D18 | 集成 / 应用入口 | D13、D14、D15、D16、D17、Q02、Q03、Q04、Q05、Q06、Q07、Q08 | 替换样例，接入真实计划、投影、时钟、四面板与命令；交付可运行原型与启动说明，供 Q09 逐条试跑 | — / 待验 / `src/App.tsx:11-38`、`src/main.tsx`、`README.md:9-21`；Q02–Q08 单测通过，缺 Q09 六情景实跑记录 |
+| D14 | 前端 / `ui/shell`、`ui/controls` | D01、D02 | 桌面三栏、六情景示例卡、常驻“模拟演示”、发送与播放条；含总览/展开、前后步、拖动、0.5×/1×/2×、重播及各态可用性 | — / 已完成 / `src/App.tsx`、`src/ui/Controls.tsx`；浏览器 Q10、Q18、Q19 见 [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| D15 | 前端 / `ui/graph` | D01、D02 | 固定六阶段、SVG 条件边与可聚焦节点；同时显示并行进度、等待原因、失败及跳过，图标配文字；可选具体执行实例 | — / 已完成 / `src/ui/GraphPanel.tsx`；Q10 20 秒双轨、Q17 重试实例、Q18 活动换焦见 [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| D16 | 前端 / `ui/detail` | D01、D02 | 32 步共用输入→动作→输出→去向卡、状态变化和 `localProgress`；输出按事件揭示，未选及被阻断步骤只解释原因 | — / 已完成 / `src/ui/DetailPanel.tsx` 渲染 `localProgress`；Q10 32 秒详情卡见 [`docs/qa/q10-32s-retest.png`](./qa/q10-32s-retest.png) |
+| D17 | 前端 / `ui/chat`、`ui/evidence` | D01、D02 | 员工消息、S1 补充、分句交付与可点击断言；按 `claimId` 打开事实与来源，关闭原位返回；无草稿、无字符串猜链接 | — / 已完成 / `src/ui/ChatPanel.tsx`；Q14 断言反查与关闭不跳时见 [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| D18 | 集成 / 应用入口 | D13、D14、D15、D16、D17、Q02、Q03、Q04、Q05、Q06、Q07、Q08 | 替换样例，接入真实计划、投影、时钟、四面板与命令；交付可运行原型与启动说明，供 Q09 逐条试跑 | — / 已完成 / `src/App.tsx`、`README.md`；Q02–Q08 已按验收单补断言并通过；Q09 见 [docs/q09-browser-run.md](./q09-browser-run.md) |
 
 ### 定制镜头、适配与交付
 
@@ -58,15 +58,15 @@
 
 | ID | 主责 / 写入范围 | 前置 | 交付物与完成条件 | 负责人 / 状态 / 链接 |
 | --- | --- | --- | --- | --- |
-| D19 | 编排 / `graph`、接收与工具 | D03、Q09 | I1–I3、P1–P4、T1–T4：区分输入与身份、任务拆分、功能前提与资源授权、只读查询；呈现并行汇合、P3 回流、R6→R1、T3 自环与尝试序号 | — / 待验 / `src/content/chain.ts:195-297`、`src/ui/NodeInterior.tsx:54-59`、`:172-175`、`:403-414`、`src/ui/chainView.ts:53-78`；`tests/d26-chain.test.ts:32-38`、`:129-139` |
-| D20 | 检索 / `retrieval` | D03、Q09 | R1–R6：参数与范围筛选、查询池化、语义和关键词召回、去重、重排、选证与淘汰原因；点图不决定名次，向上下文传原文和来源 | — / 待验 / `src/content/scenes.ts:1-41`、`src/ui/NodeInterior.tsx:176-180`、`:247-298`；`tests/d26-chain.test.ts:40-45` 未逐步核对 R1–R6 内部结构 |
-| D21 | 知识准备 / `offline` | D03、Q09 | “知识从哪里来？”入口与 K1–K5 有序旁路：导入版本、按条款切片、附权限与生效信息、向量化、双索引；可双向单步，不计在线时长 | — / 待验 / `src/content/steps.ts:506-575`、`src/content/scenes.ts:81-87`、`src/ui/GraphPanel.tsx:56`、`src/ui/NodeInterior.tsx:93-98`、`:197-199`；`tests/d26-chain.test.ts:95-108` |
-| D22 | 计算 / `merge` | D03、Q09 | M1–M4：列出已结束与未解决项、对齐适用口径、显示带来源的算式和上下文卡；不把失败当成功，不自行重算金额 | — / 待验 / `src/ui/NodeInterior.tsx:182-186`、`:300-334`；`src/core/plan/index.ts:203-218`；`tests/d26-chain.test.ts:76-92` 未覆盖缺值/相等/口径不一致样例 |
-| D23 | 模型 / `generation` | D03、Q09 | G1–G8：分词与 ID、逐 Token 向量、Q/K/V、因果遮罩、层结构、候选概率、两轮追加与缓存、停止还原；与 R3 并排对照，示例只取本情景可见材料 | — / 待验 / `src/ui/NodeInterior.tsx:203-223`、`:337-374`；`tests/d26-chain.test.ts:46-55`。运行画面未见历史 K/V 缓存展示 |
-| D24 | 核验与溯源 / `verification`、`evidence` | D03、Q09 | V1–V3：逐字段核验、已拦截对照、分句交付和反向高亮；沿断言回到实例与原文，C 可分别回 U、B。片尾提供回看与换情景 | — / 待验 / `src/ui/NodeInterior.tsx:61-64`、`:377-400`、`src/ui/GraphPanel.tsx:207-227`、`src/App.tsx:131-146`；`tests/d26-chain.test.ts:142-147` |
-| D25 | 体验 / 布局、共享控件与焦点 | D03、Q09 | 窄屏固定摘要与阶段、纵向分支和底部控制；键盘等价操作、关闭归还焦点、按步播报、减少动效和“原理示意”标识。各镜头内部适配由 D19–D24 各自完成 | — / 待验 / `src/index.css:49-55`、`:741-872`、`src/App.tsx:50-68`、`:98-99`、`src/ui/GraphPanel.tsx:28-48`、`:131`；无三尺寸或键盘回归记录 |
-| D26 | 集成 / 镜头注册与联调 | D19、D20、D21、D22、D23、D24、D25 | 在全景中接通各节点内部结构、跨组上下游、离线入口及溯源高亮，核对返回定位、共用 Frame 与静态降动效路径；交付完整站点供浏览器回归 | — / 待验 / `src/App.tsx`、`src/ui/GraphPanel.tsx`、`src/ui/NodeInterior.tsx`；`src/ui/SceneLens.tsx` 未被入口引用；`tests/d26-chain.test.ts`。缺浏览器回归记录 |
-| D27 | 发布 / 构建与交接说明 | D26、Q10、Q11、Q12、Q13、Q14、Q15、Q16、Q17、Q18、Q19、Q20 | 执行 [质量检查与交付规范](../.agents/rules/quality.md) 的 `check`，通过后以本次构建产物生成带唯一版本号的静态候选包；附预览/部署步骤、素材与字体、对应源码版本、检查与测试记录及已知问题 | — / 未开工 / 仓库无带唯一版本号的候选包、交接说明、检查与测试记录；`README.md` 仅有通用预览命令，`package.json:5` 版本为 `0.1.0` |
+| D19 | 编排 / `graph`、接收与工具 | D03、Q09 | I1–I3、P1–P4、T1–T4：区分输入与身份、任务拆分、功能前提与资源授权、只读查询；呈现并行汇合、P3 回流、R6→R1、T3 自环与尝试序号 | — / 已完成 / Q10、Q15、Q17 浏览器记录见 [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| D20 | 检索 / `retrieval` | D03、Q09 | R1–R6：参数与范围筛选、查询池化、语义和关键词召回、去重、重排、选证与淘汰原因；点图不决定名次，向上下文传原文和来源 | — / 已完成 / Q11 浏览器记录见 [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| D21 | 知识准备 / `offline` | D03、Q09 | “知识从哪里来？”入口与 K1–K5 有序旁路：导入版本、按条款切片、附权限与生效信息、向量化、双索引；可双向单步，不计在线时长 | — / 已完成 / Q11 往返 K1–K5 见 [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| D22 | 计算 / `merge` | D03、Q09 | M1–M4：列出已结束与未解决项、对齐适用口径、显示带来源的算式和上下文卡；不把失败当成功，不自行重算金额 | — / 已完成 / `src/core/project/merge.ts`；Q12 见 [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| D23 | 模型 / `generation` | D03、Q09 | G1–G8：分词与 ID、逐 Token 向量、Q/K/V、因果遮罩、层结构、候选概率、两轮追加与缓存、停止还原；与 R3 并排对照，示例只取本情景可见材料 | — / 已完成 / G7 历史 K/V 可见；Q13 见 [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| D24 | 核验与溯源 / `verification`、`evidence` | D03、Q09 | V1–V3：逐字段核验、已拦截对照、分句交付和反向高亮；沿断言回到实例与原文，C 可分别回 U、B。片尾提供回看与换情景 | — / 已完成 / Q14、Q16 见 [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| D25 | 体验 / 布局、共享控件与焦点 | D03、Q09 | 窄屏固定摘要与阶段、纵向分支和底部控制；键盘等价操作、关闭归还焦点、按步播报、减少动效和“原理示意”标识。各镜头内部适配由 D19–D24 各自完成 | — / 已完成 / Q19、Q20 见 [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md)；关闭原理后焦点回到「查看原理」 |
+| D26 | 集成 / 镜头注册与联调 | D19、D20、D21、D22、D23、D24、D25 | 在全景中接通各节点内部结构、跨组上下游、离线入口及溯源高亮，核对返回定位、共用 Frame 与静态降动效路径；交付完整站点供浏览器回归 | — / 已完成 / Q10–Q20 浏览器回归见 [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md)。`src/ui/SceneLens.tsx` 仍未接入入口，运行镜头走 `GraphPanel` / `NodeInterior` |
+| D27 | 发布 / 构建与交接说明 | D26、Q10、Q11、Q12、Q13、Q14、Q15、Q16、Q17、Q18、Q19、Q20 | 执行 [质量检查与交付规范](../.agents/rules/quality.md) 的 `check`，通过后以本次构建产物生成带唯一版本号的静态候选包；附预览/部署步骤、素材与字体、对应源码版本、检查与测试记录及已知问题 | — / 已完成 / 候选版本 `mvp-20261220-b2975df-BMXRotNj`；[docs/d27-handover.md](./d27-handover.md)、[docs/candidate-manifest.sha256](./candidate-manifest.sha256) |
 
 ## 3. 交接与追踪
 
@@ -76,31 +76,31 @@
 
 ## 4. 测试任务状态（Q01–Q21）
 
-本表只回写盘点状态，验收口径仍以[测试与最终验收任务单](./agent-demo-acceptance.md)为准。A01–A10 未纳入本次盘点。
+本表只回写盘点状态，验收口径仍以[测试与最终验收任务单](./agent-demo-acceptance.md)为准。A01–A10 的签收结论写在验收单，不在本表重复。
 
 | ID | 主责 / 层级 | 负责人 / 状态 / 证据 |
 | --- | --- | --- |
-| Q01 | QA / 独立基准 | — / 待验 / `tests/q01-baseline.test.ts` 只断言 32 个在线步骤、5 个离线步骤和六情景编号，未列出各路径实例顺序、事件边界、可见与禁显字段 |
-| Q02 | 核心测试 / S0 | — / 待验 / `tests/q02-s0.test.ts` 覆盖 31.999/32、35、53、82、90 与回退投影；未覆盖时间点表的未发送/0、8/20、45、56/78，也未断言进度落在 0–1 |
-| Q03 | 核心测试 / S1 | — / 待验 / `tests/q03-s1.test.ts` 覆盖 waitPoint、seek/单步/继续越界、补充后回退 w 与 w−1；未测未确认时点节点越界（该条在 `tests/d26-chain.test.ts:110-118`） |
-| Q04 | 核心测试 / S2、S5 | — / 已完成 / `tests/q04-s2-s5.test.ts`：S2 实例清单与 Frame 无同事记录；S5 在拦截前、拦截时、交付后、回退到 e−1ms 核对错值只出现在教学对照 |
-| Q05 | 核心测试 / S3、S4 | — / 已完成 / `tests/q05-s3-s4.test.ts`：S3 两轮 R、70s 汇合、109s 结束且无 600/差额；S4 仅 T3 两次、35s 失败、45s 汇合、90s 结束 |
-| Q06 | 工程测试 / 构建 | — / 待验 / `tests/q06-validate.test.ts` 覆盖七份计划通过、T4 终点 ±1ms、重复键、非正时长；未逐项注入非法引用、同轨重叠、越界事件、先用后有源、多次重试 |
-| Q07 | 播放测试 / 时钟 | — / 待验 / `tests/q07-clock.test.ts` 覆盖 0.5×/1×/2× 累计 7 秒、暂停不推进、重播后旧 runId、hidePage；未测隐藏后返回须手动继续，也未测 App 层 `requestAnimationFrame` |
-| Q08 | 播放测试 / 控制器 | — / 待验 / `tests/q08-controller.test.ts` 覆盖 31/32/36 停点、活动换焦、关闭证据、ready 不能单步；未完整区分 waiting/ended，未测总览阶段停点、不可达只解释、关闭查看后恢复等待或片尾 |
+| Q01 | QA / 独立基准 | — / 通过 / `tests/q01-baseline.test.ts` 列出各路径实例顺序、事件边界、可见与禁显字段，并核对时间点与六情景表 |
+| Q02 | 核心测试 / S0 | — / 通过 / `tests/q02-s0.test.ts` 覆盖时间点表、直接定位、片尾回退，以及同一毫秒事实、消息、活动实例与引用；进度在 0–1 |
+| Q03 | 核心测试 / S1 | — / 通过 / `tests/q03-s1.test.ts` 覆盖未确认时播放、拖动、点节点、单步不可越界，以及 w / w−1 撤销 |
+| Q04 | 核心测试 / S2、S5 | — / 通过 / `tests/q04-s2-s5.test.ts` |
+| Q05 | 核心测试 / S3、S4 | — / 通过 / `tests/q05-s3-s4.test.ts` |
+| Q06 | 工程测试 / 构建 | — / 通过 / `tests/q06-validate.test.ts` 逐项注入 D10 非法数据 |
+| Q07 | 播放测试 / 时钟 | — / 通过 / `tests/q07-clock.test.ts` 覆盖隐藏后返回须手动继续；Q18 浏览器核对暂停冻结 |
+| Q08 | 播放测试 / 控制器 | — / 通过 / `tests/q08-controller.test.ts` 区分 ready/发送/0ms/waiting/ended，并覆盖总览停点、不可达解释、关闭查看恢复 |
 | Q09 | 联调 QA / 最小原型 | — / 通过 / [docs/q09-browser-run.md](./q09-browser-run.md) |
-| Q10 | 流程 QA / I1–I3、P1–P4、T1–T4 | — / 未开工 / 无对应测试文件或操作记录；镜头实现见 D19 |
-| Q11 | 检索 QA / R1–R6、K1–K5 | — / 未开工 / 无对应测试文件或操作记录；镜头实现见 D20、D21 |
-| Q12 | 业务 QA / M1–M4 | — / 未开工 / 无对应测试文件或操作记录；镜头实现见 D22 |
-| Q13 | 教学 QA / G1–G8 | — / 未开工 / 无对应测试文件或操作记录；`tests/d26-chain.test.ts:46-55` 只覆盖 G7 追加时点，不能代替 Q13 |
-| Q14 | 业务 QA / V1–V3 | — / 未开工 / 无对应测试文件或操作记录；`tests/d26-chain.test.ts:142-147` 只覆盖片尾差额反查 |
-| Q15 | 交互 QA / S1 | — / 未开工 / 无浏览器操作记录；逻辑侧见 `tests/q03-s1.test.ts`、`tests/d26-chain.test.ts:110-127` |
-| Q16 | 隔离 QA / S2、S5 | — / 未开工 / 无浏览器隐藏 DOM 与无障碍树检查记录；逻辑侧见 `tests/q04-s2-s5.test.ts` |
-| Q17 | 交互 QA / S3、S4 | — / 未开工 / 无浏览器逐次选择实例的操作记录；逻辑侧见 `tests/q05-s3-s4.test.ts`、`tests/d26-chain.test.ts:129-139` |
-| Q18 | 回归 QA / 全站一致性 | — / 未开工 / 无全站双向遍历与切情景重播的浏览器记录 |
-| Q19 | 视觉 QA / 设备 | — / 未开工 / 无 1366×768、1920×1080、390×844 查看记录 |
-| Q20 | 无障碍 QA / 键盘及减少动效 | — / 未开工 / 无键盘全流程与减少动效操作记录 |
-| Q21 | 发布 QA / 静态包 | — / 未开工 / 无候选包，也无干净目录预览记录 |
+| Q10 | 流程 QA / I1–I3、P1–P4、T1–T4 | — / 通过 / [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| Q11 | 检索 QA / R1–R6、K1–K5 | — / 通过 / [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| Q12 | 业务 QA / M1–M4 | — / 通过 / [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| Q13 | 教学 QA / G1–G8 | — / 通过 / [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| Q14 | 业务 QA / V1–V3 | — / 通过 / [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| Q15 | 交互 QA / S1 | — / 通过 / [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| Q16 | 隔离 QA / S2、S5 | — / 通过 / [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| Q17 | 交互 QA / S3、S4 | — / 通过 / [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| Q18 | 回归 QA / 全站一致性 | — / 通过 / [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| Q19 | 视觉 QA / 设备 | — / 通过 / [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| Q20 | 无障碍 QA / 键盘及减少动效 | — / 通过 / [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
+| Q21 | 发布 QA / 静态包 | — / 通过 / [docs/qa/q21-candidate-run.md](./qa/q21-candidate-run.md)；候选版本 `mvp-20261220-b2975df-BMXRotNj` |
 
 ## 盘点说明
 
@@ -133,3 +133,4 @@
 - D27 要求带唯一版本号的静态候选包和交接说明。仓库只有可重复执行的 `npm run build` 与 README 预览命令，没有候选包、版本清单、测试记录和已知问题列表。
 - Q01–Q03、Q06–Q08 已有测试文件，但断言范围窄于验收单原文，因此记为待验。Q09–Q21 没有执行证据，记为未开工。
 - 本次盘点未做浏览器走查。D14–D26 的界面与镜头因此记为待验，不代表这些模块没有代码。
+- 2026-12-20 收口后，上表状态与证据列已按实测回写。历史盘点条目保留原文，不再代表当前缺口。D03 仍待主人评审。A09、A10 因缺少首次观看者与产品负责人签署，记在验收单为阻塞。
