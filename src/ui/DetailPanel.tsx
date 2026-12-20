@@ -1,5 +1,6 @@
 import type { Frame, PlayerCommand } from "../types/contract";
 import { statusGlyph } from "./chainView";
+import { detailExtras } from "./detailExtras";
 import { statusLabel } from "./format";
 
 interface Props {
@@ -12,6 +13,7 @@ export function DetailPanel({ frame, dispatch }: Props) {
   if (!frame.expanded) {
     return null;
   }
+  const extras = detailExtras(frame);
   return (
     <aside className="detail-drawer panel" aria-label="节点详情">
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -51,7 +53,30 @@ export function DetailPanel({ frame, dispatch }: Props) {
           ))}
         </ul>
       </div>
-      {detail.blockedReason ? <p className="mt-3 text-sm">{detail.blockedReason}</p> : null}
+      <div className="mt-3">
+        <div className="text-xs text-[#6b5a40]">模拟数据</div>
+        <ul className="list-disc pl-5 text-sm">
+          {extras.simulatedData.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
+      <div className="mt-3">
+        <div className="text-xs text-[#6b5a40]">前后对照</div>
+        <ul className="list-disc pl-5 text-sm">
+          {extras.beforeAfter.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
+      <div className="mt-3">
+        <div className="text-xs text-[#6b5a40]">分支和重试原因</div>
+        <ul className="list-disc pl-5 text-sm">
+          {extras.branchRetry.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
     </aside>
   );
 }

@@ -54,77 +54,36 @@ export default function App() {
   }, [dispatch, frame.expanded]);
 
   return (
-    <div className={`app-shell ${frame.status !== "ready" ? "is-running" : ""}`}>
-      <header className="site-header">
-        <div>
-          <p className="eyebrow">企业问答 AGENT</p>
-          <h1>一句提问，答案从哪里来？</h1>
+    <div className="app-shell">
+      <GraphPanel frame={frame} dispatch={dispatch} />
+
+      <div className="overlay overlay-top">
+        <div className="overlay-card scenario-switch" role="group" aria-label="切情景">
+          {frame.scenarioCards.map((card) => (
+            <button
+              key={card.id}
+              type="button"
+              className={card.id === frame.scenarioId ? "is-current" : ""}
+              onClick={() => dispatch({ type: "selectScenario", scenarioId: card.id as ScenarioId })}
+            >
+              {card.id} {card.label}
+            </button>
+          ))}
         </div>
-        <label className="scenario-select">
-          情景
-          <select
-            value={frame.scenarioId}
-            onChange={(event) =>
-              dispatch({
-                type: "selectScenario",
-                scenarioId: event.target.value as ScenarioId,
-              })
-            }
-          >
-            {frame.scenarioCards.map((card) => (
-              <option key={card.id} value={card.id}>
-                {card.label}
-              </option>
-            ))}
-          </select>
-        </label>
         <span className="badge-sim">模拟演示</span>
-        <button type="button" className="ghost" onClick={() => dispatch({ type: "restart" })}>
-          重新开始
-        </button>
-      </header>
-
-      <div className="scenario-cards">
-        {frame.scenarioCards.map((card) => (
-          <button
-            key={card.id}
-            type="button"
-            className={card.id === frame.scenarioId ? "is-current" : ""}
-            onClick={() => dispatch({ type: "selectScenario", scenarioId: card.id })}
-          >
-            <strong>{card.label}</strong>
-            <span>{card.summary}</span>
-          </button>
-        ))}
+        <SummaryBar frame={frame} />
       </div>
 
-      <SummaryBar frame={frame} />
-
-      <div className="workspace">
-        <GraphPanel key={frame.runId} frame={frame} dispatch={dispatch} />
-        <DetailPanel frame={frame} dispatch={dispatch} />
+      <div className="overlay overlay-bottom">
+        {frame.controls.canSupplement ? (
+          <button type="button" className="overlay-card supplement-btn" onClick={() => dispatch({ type: "supplement" })}>
+            补充 TR-042
+          </button>
+        ) : null}
+        <Controls frame={frame} dispatch={dispatch} />
       </div>
 
-      {frame.status === "ended" ? (
-        <div className="end-actions">
-          <button
-            type="button"
-            onClick={() => {
-              const key = frame.focusVisitKey;
-              const visit = frame.visits.find((item) => item.key === key) ?? frame.visits.at(-1);
-              if (visit) {
-                dispatch({ type: "selectNode", stepId: visit.stepId, visitKey: visit.key });
-              }
-            }}
-          >
-            回看这一步
-          </button>
-          <span>换个情景可从上方卡片重新选择。</span>
-        </div>
-      ) : null}
-
-      <Controls frame={frame} dispatch={dispatch} />
-      <p className="footnote">刷新后回到预设首屏，不保存业务数据。本页为模拟演示。</p>
+      <DetailPanel frame={frame} dispatch={dispatch} />
     </div>
   );
 }

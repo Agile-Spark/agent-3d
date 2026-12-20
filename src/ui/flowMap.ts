@@ -2,7 +2,7 @@ import { CANONICAL_NEXT, OFFLINE_GROUP } from "../content/chain";
 import { OFFLINE_STEP_IDS, ONLINE_STEP_IDS, STEPS } from "../content/steps";
 import type { Frame, OnlineStepId, StepId, VisitStatus } from "../types/contract";
 import { businessNext, nodeOf, reachableOnline } from "./chainView";
-import { FLOW_GROUPS, FLOW_PARENT, relativePosition } from "./flowLayout";
+import { FLOW_GROUPS, FLOW_PARENT, NODE_HEIGHT, NODE_WIDTH, relativePosition } from "./flowLayout";
 
 export interface FlowStepData extends Record<string, unknown> {
   kind: "step";
@@ -35,7 +35,10 @@ export interface MappedFlowNode {
   selectable: boolean;
   connectable: false;
   data: FlowNodeData;
-  style?: { width: number; height: number };
+  width: number;
+  height: number;
+  style: { width: number; height: number };
+  measured?: { width: number; height: number };
 }
 
 export interface FlowEdgeData extends Record<string, unknown> {
@@ -118,6 +121,8 @@ export function mapFlowNodes(frame: Frame): MappedFlowNode[] {
     selectable: false,
     connectable: false,
     data: { kind: "group", title: group.title },
+    width: group.width,
+    height: group.height,
     style: { width: group.width, height: group.height },
   }));
 
@@ -148,6 +153,9 @@ export function mapFlowNodes(frame: Frame): MappedFlowNode[] {
         offline: false,
         explanation: node?.explanation ?? "",
       },
+      width: NODE_WIDTH,
+      height: NODE_HEIGHT,
+      style: { width: NODE_WIDTH, height: NODE_HEIGHT },
     };
   });
 
@@ -173,6 +181,9 @@ export function mapFlowNodes(frame: Frame): MappedFlowNode[] {
       offline: true,
       explanation: STEPS[stepId].explanation,
     },
+    width: NODE_WIDTH,
+    height: NODE_HEIGHT,
+    style: { width: NODE_WIDTH, height: NODE_HEIGHT },
   }));
 
   return [...groups, ...online, ...offline];

@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Background,
-  Controls,
   MarkerType,
   ReactFlow,
   ReactFlowProvider,
+  useNodesInitialized,
   useReactFlow,
+  type Node,
   type NodeMouseHandler,
+  type OnNodesChange,
 } from "@xyflow/react";
 import { isOfflineStep, isOnlineStep } from "../content/chain";
 import type { Frame, PlayerCommand } from "../types/contract";
@@ -18,6 +20,8 @@ interface Props {
   frame: Frame;
   dispatch: (command: PlayerCommand) => void;
 }
+
+type CanvasNode = Node<FlowNodeData, "step" | "group">;
 
 const nodeTypes = {
   step: StepNode,
@@ -38,27 +42,40 @@ const ariaLabelConfig = {
   "edge.a11yDescription.default": "流程连线，只读展示。",
 };
 
+function visualStamp(frame: Frame): string {
+  return [
+    frame.runId,
+    frame.playheadMs,
+    frame.status,
+    frame.expanded ? "1" : "0",
+    frame.focusVisitKey ?? "",
+    frame.detail.stepId ?? "",
+    frame.scenarioId,
+    frame.activeVisits.map((visit) => `${visit.stepId}:${visit.attempt}:${visit.status}`).join(","),
+  ].join("|");
+}
+
 function Canvas({ frame, dispatch }: Props) {
   const { fitView } = useReactFlow();
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const nodesInitialized = useNodesInitialized();
+  const [measuredById, setMeasuredById] = useState<Record<string, { width: number; height: number }>>(
+    {},
+  );
+  const stamp = visualStamp(frame);
 
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => {
-      setReducedMotion(media.matches);
-    };
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, []);
-
-  const nodes = useMemo(
+  const nodes = useMemo<CanvasNode[]>(
     () =>
-      mapFlowNodes(frame).map((node) => ({
-        ...node,
-        data: node.data as FlowNodeData,
-      })),
-    [frame],
+      mapFlowNodes(frame).map((node) => {
+        const measured = measuredById[node.id];
+        return {
+          ...node,
+          data: node.data as FlowNodeData,
+          ...(measured ? { measured } : {}),
+        };
+      }),
+    // stamp captures the visible Frame fields; measured sizes are applied after React Flow measures.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stamp, measuredById],
   );
   const edges = useMemo(
     () =>
@@ -67,8 +84,51 @@ function Canvas({ frame, dispatch }: Props) {
         markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
         animated: false,
       })),
-    [frame],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stamp],
   );
+
+  const onNodesChange = useCallback<OnNodesChange<CanvasNode>>((changes) => {
+    setMeasuredById((previous) => {
+      let next = previous;
+      for (const change of changes) {
+        if (change.type !== "dimensions" || !change.dimensions) {
+          continue;
+        }
+        const current = next[change.id];
+        if (
+          current?.width === change.dimensions.width &&
+          current?.height === change.dimensions.height
+        ) {
+          continue;
+        }
+        if (next === previous) {
+          next = { ...previous };
+        }
+        next[change.id] = change.dimensions;
+      }
+      return next;
+    });
+  }, []);
+
+  const fitCanvas = useCallback(() => {
+    void fitView({ padding: 0.16, duration: 0 });
+  }, [fitView]);
+
+  useEffect(() => {
+    if (!nodesInitialized) {
+      return;
+    }
+    fitCanvas();
+  }, [fitCanvas, frame.runId, nodesInitialized]);
+
+  useEffect(() => {
+    const onResize = () => {
+      fitCanvas();
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [fitCanvas]);
 
   const onNodeClick = useCallback<NodeMouseHandler>(
     (_event, node) => {
@@ -87,27 +147,14 @@ function Canvas({ frame, dispatch }: Props) {
     [dispatch, frame.status],
   );
 
-  const animateViewport = frame.status === "playing" && !frame.scene.frozen && !reducedMotion;
-
   return (
     <div className="flow-canvas" role="application" aria-label="完整流程画布">
-      <div className="flow-toolbar">
-        <strong>完整流程 · 32 个在线节点</strong>
-        <span>03A 与 03B 可并行。旁路 K1–K5 不计入在线播放。</span>
-        <button
-          type="button"
-          onClick={() => {
-            void fitView({ padding: 0.08, duration: animateViewport ? 200 : 0 });
-          }}
-        >
-          适应画布
-        </button>
-      </div>
       <ReactFlow
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
+        onNodesChange={onNodesChange}
         onNodeClick={onNodeClick}
         nodesDraggable={false}
         nodesConnectable={false}
@@ -125,44 +172,24 @@ function Canvas({ frame, dispatch }: Props) {
         minZoom={0.2}
         maxZoom={1.6}
         fitView
-        fitViewOptions={{ padding: 0.08 }}
+        fitViewOptions={{ padding: 0.16 }}
         proOptions={{ hideAttribution: false }}
         ariaLabelConfig={ariaLabelConfig}
         defaultEdgeOptions={{ animated: false }}
       >
         <Background gap={16} size={1} color="#d2dcdb" />
-        <Controls showInteractive={false} fitViewOptions={{ padding: 0.08, duration: 0 }} />
       </ReactFlow>
+      <button type="button" className="fit-view-btn" onClick={fitCanvas}>
+        适应画布
+      </button>
     </div>
   );
 }
 
 export function GraphPanel({ frame, dispatch }: Props) {
   return (
-    <section className="stage panel" tabIndex={-1} aria-label="执行图谱">
-      {frame.controls.canSupplement ? (
-        <div className="bar" role="status">
-          请提供出差申请编号
-          <button type="button" className="back" onClick={() => dispatch({ type: "supplement" })}>
-            补充 TR-042
-          </button>
-        </div>
-      ) : null}
-      {frame.activeVisits.length > 1 ? (
-        <p className="parallel-note">
-          并行活动：{frame.activeVisits.map((visit) => `${visit.stepId} ${visit.title}`).join(" ｜ ")}
-        </p>
-      ) : null}
-      {frame.status !== "ready" ? (
-        <p className="narration" aria-live="polite">
-          {frame.narration}
-        </p>
-      ) : (
-        <p className="narration">选择情景后发送并演示。画布展示完整流程，发送前节点不可定位。</p>
-      )}
-      <ReactFlowProvider>
-        <Canvas key={frame.runId} frame={frame} dispatch={dispatch} />
-      </ReactFlowProvider>
-    </section>
+    <ReactFlowProvider>
+      <Canvas frame={frame} dispatch={dispatch} />
+    </ReactFlowProvider>
   );
 }

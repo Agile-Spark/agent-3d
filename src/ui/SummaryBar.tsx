@@ -7,7 +7,7 @@ interface Props {
 export function SummaryBar({ frame }: Props) {
   const replies = frame.messages.filter((message) => message.role === "assistant");
   return (
-    <section className="summary-bar panel" aria-label="问题与回复摘要">
+    <section className="overlay-card summary-bar" aria-label="问题与回复摘要">
       <div>
         <span>问题</span>
         <strong>{frame.question}</strong>

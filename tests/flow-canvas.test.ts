@@ -4,6 +4,7 @@ import { OFFLINE_GROUP } from "../src/content/chain";
 import { assembleFrame } from "../src/player/frame";
 import { createInitialState, reducePlayer } from "../src/player/reducer";
 import { FLOW_POSITIONS } from "../src/ui/flowLayout";
+import { detailExtras } from "../src/ui/detailExtras";
 import { mapFlowEdges, mapFlowNodes, parallelActiveIds } from "../src/ui/flowMap";
 import { at, frameAt } from "./helpers";
 
@@ -15,6 +16,10 @@ describe("完整 React Flow 画布映射", () => {
     expect(stepIds).toEqual(expect.arrayContaining([...ONLINE_STEP_IDS, ...OFFLINE_GROUP.steps]));
     expect(stepIds).toHaveLength(37);
     expect(nodes.filter((node) => node.type === "group")).toHaveLength(8);
+    for (const node of nodes) {
+      expect(node.width).toBeGreaterThan(0);
+      expect(node.height).toBeGreaterThan(0);
+    }
     for (const id of [...ONLINE_STEP_IDS, ...OFFLINE_GROUP.steps]) {
       expect(FLOW_POSITIONS[id]).toEqual(expect.objectContaining({ x: expect.any(Number), y: expect.any(Number) }));
     }
@@ -70,5 +75,31 @@ describe("完整 React Flow 画布映射", () => {
     expect(next.focusVisitKey).toBeNull();
     expect(next.expanded).toBe(false);
     expect(next.messages).toHaveLength(0);
+  });
+
+  it("详情补上模拟数据、前后对照和分支重试原因", () => {
+    let state = at("S0", 33000);
+    state = reducePlayer(state, { type: "selectNode", stepId: "M1" });
+    const merge = detailExtras(assembleFrame(state));
+    expect(merge.simulatedData.some((item) => item.includes("A.status"))).toBe(true);
+    expect(merge.beforeAfter.some((item) => item.includes("变更后"))).toBe(true);
+    expect(merge.branchRetry.length).toBeGreaterThan(0);
+
+    state = at("S4", 40000);
+    state = reducePlayer(state, { type: "selectNode", stepId: "T3" });
+    const t3 = detailExtras(assembleFrame(state));
+    expect(t3.branchRetry.some((item) => item.includes("第 2 次") || item.includes("超时"))).toBe(true);
+
+    state = at("S2", 20000);
+    state = reducePlayer(state, { type: "selectNode", stepId: "R1" });
+    const skipped = detailExtras(assembleFrame(state));
+    expect(skipped.branchRetry.some((item) => item.includes("未选择") || item.includes("分支") || item.includes("条件"))).toBe(
+      true,
+    );
+
+    state = at("S5", 80000);
+    state = reducePlayer(state, { type: "selectNode", stepId: "V1" });
+    const v1 = detailExtras(assembleFrame(state));
+    expect(v1.beforeAfter.some((item) => item.includes("500") && item.includes("50"))).toBe(true);
   });
 });
