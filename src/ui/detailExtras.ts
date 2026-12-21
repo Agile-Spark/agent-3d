@@ -1,4 +1,5 @@
 import type { Frame, StepId } from "../types/contract";
+import { displayCopy, hideWrongDraft } from "./present";
 
 export interface DetailExtras {
   simulatedData: readonly string[];
@@ -114,15 +115,6 @@ export function detailExtras(frame: Frame): DetailExtras {
       beforeAfter.push(`变更前：本步开始前 → 变更后：${change}`);
     }
   }
-  if (
-    frame.teachingCompare &&
-    detail.stepId &&
-    ["G8", "V1", "V2"].includes(detail.stepId)
-  ) {
-    beforeAfter.push(
-      `错误草稿超出 ${frame.teachingCompare.wrongValue} 元 → 已核对事实超出 ${frame.teachingCompare.correctValue} 元（${frame.teachingCompare.label}）`,
-    );
-  }
 
   const branchRetry: string[] = [];
   if (detail.blockedReason) {
@@ -158,5 +150,9 @@ export function detailExtras(frame: Frame): DetailExtras {
     branchRetry.push("本步无分支或重试。");
   }
 
-  return { simulatedData, beforeAfter, branchRetry };
+  return {
+    simulatedData: simulatedData.filter((item) => !hideWrongDraft(frame, item)).map(displayCopy),
+    beforeAfter: beforeAfter.filter((item) => !hideWrongDraft(frame, item)).map(displayCopy),
+    branchRetry: branchRetry.filter((item) => !hideWrongDraft(frame, item)).map(displayCopy),
+  };
 }

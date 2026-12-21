@@ -3,6 +3,7 @@ import { OFFLINE_STEP_IDS, ONLINE_STEP_IDS, STEPS } from "../content/steps";
 import type { Frame, OnlineStepId, StepId, VisitStatus } from "../types/contract";
 import { businessNext, nodeOf, reachableOnline } from "./chainView";
 import {
+  FIT_EXTENT,
   FLOW_BANDS,
   FLOW_GROUPS,
   FLOW_NOTES,
@@ -10,6 +11,7 @@ import {
   NODE_HEIGHT,
   NODE_WIDTH,
 } from "./flowLayout";
+import { nodeDisplayStatus } from "./present";
 
 export interface FlowStepData extends Record<string, unknown> {
   kind: "step";
@@ -22,6 +24,7 @@ export interface FlowStepData extends Record<string, unknown> {
   reachable: boolean;
   disabled: boolean;
   offline: boolean;
+  intercepted: boolean;
   explanation: string;
 }
 
@@ -48,6 +51,8 @@ export interface MappedFlowNode {
   draggable: false;
   selectable: boolean;
   connectable: false;
+  focusable: boolean;
+  zIndex: number;
   data: FlowNodeData;
   width: number;
   height: number;
@@ -154,6 +159,8 @@ export function mapFlowNodes(frame: Frame, inspectId: StepId | null = null): Map
     draggable: false,
     selectable: false,
     connectable: false,
+    focusable: false,
+    zIndex: 0,
     data: { kind: "group", title: group.title, groupId: group.id },
     width: group.width,
     height: group.height,
@@ -167,11 +174,19 @@ export function mapFlowNodes(frame: Frame, inspectId: StepId | null = null): Map
     draggable: false,
     selectable: false,
     connectable: false,
+    focusable: false,
+    zIndex: 0,
     data: { kind: "group", title: band.title, groupId: band.id },
     width: band.width,
     height: band.height,
     style: { width: band.width, height: band.height },
   }));
+
+  const forkLabel =
+    frame.status !== "ready" &&
+    Boolean(nodeOf(frame, "T1")?.reachable) !== Boolean(nodeOf(frame, "R1")?.reachable)
+      ? "单路"
+      : "并行 / 单路";
 
   const notes: MappedFlowNode[] = FLOW_NOTES.map((note) => ({
     id: note.id,
@@ -180,7 +195,13 @@ export function mapFlowNodes(frame: Frame, inspectId: StepId | null = null): Map
     draggable: false,
     selectable: false,
     connectable: false,
-    data: { kind: "note", text: note.text, tone: note.tone },
+    focusable: false,
+    zIndex: 2,
+    data: {
+      kind: "note",
+      text: note.id === "note-fork" ? forkLabel : note.text,
+      tone: note.tone,
+    },
     width: 1,
     height: 1,
     style: { width: 1, height: 1 },
@@ -195,17 +216,20 @@ export function mapFlowNodes(frame: Frame, inspectId: StepId | null = null): Map
       draggable: false,
       selectable: true,
       connectable: false,
+      focusable: frame.status !== "ready",
+      zIndex: 4,
       data: {
         kind: "step",
         stepId,
         title: STEPS[stepId].title,
-        status: node?.status ?? "pending",
+        status: nodeDisplayStatus(frame, node?.status ?? "pending"),
         attempt: node?.attempt ?? 0,
         active: node?.status === "active" || frame.activeVisits.some((visit) => visit.stepId === stepId),
         selected: isSelected(frame, stepId, inspectId),
         reachable: Boolean(node?.reachable),
         disabled: frame.status === "ready",
         offline: false,
+        intercepted: stepId === "V1" && Boolean(frame.teachingCompare),
         explanation: node?.explanation ?? "",
       },
       width: NODE_WIDTH,
@@ -221,6 +245,8 @@ export function mapFlowNodes(frame: Frame, inspectId: StepId | null = null): Map
     draggable: false,
     selectable: true,
     connectable: false,
+    focusable: frame.status !== "ready",
+    zIndex: 4,
     data: {
       kind: "step",
       stepId,
@@ -232,6 +258,7 @@ export function mapFlowNodes(frame: Frame, inspectId: StepId | null = null): Map
       reachable: frame.status !== "ready",
       disabled: frame.status === "ready",
       offline: true,
+      intercepted: false,
       explanation: STEPS[stepId].explanation,
     },
     width: NODE_WIDTH,
@@ -239,7 +266,38 @@ export function mapFlowNodes(frame: Frame, inspectId: StepId | null = null): Map
     style: { width: NODE_WIDTH, height: NODE_HEIGHT },
   }));
 
-  return [...groups, ...bands, ...notes, ...online, ...offline];
+  const extents: MappedFlowNode[] = [
+    {
+      id: "fit-min",
+      type: "note",
+      position: { x: FIT_EXTENT.minX, y: FIT_EXTENT.minY },
+      draggable: false,
+      selectable: false,
+      connectable: false,
+      focusable: false,
+      zIndex: 0,
+      data: { kind: "note", text: "" },
+      width: 12,
+      height: 12,
+      style: { width: 12, height: 12 },
+    },
+    {
+      id: "fit-max",
+      type: "note",
+      position: { x: FIT_EXTENT.maxX, y: FIT_EXTENT.maxY },
+      draggable: false,
+      selectable: false,
+      connectable: false,
+      focusable: false,
+      zIndex: 0,
+      data: { kind: "note", text: "" },
+      width: 12,
+      height: 12,
+      style: { width: 12, height: 12 },
+    },
+  ];
+
+  return [...groups, ...bands, ...notes, ...extents, ...online, ...offline];
 }
 
 export function mapFlowEdges(frame: Frame): MappedFlowEdge[] {
@@ -292,7 +350,6 @@ export function mapFlowEdges(frame: Frame): MappedFlowEdge[] {
     type: "route",
     sourceHandle: "up-out",
     targetHandle: "back-in",
-    label: "知识来源",
     data: {
       taken: frame.status !== "ready",
       active: false,
@@ -307,7 +364,6 @@ export function mapFlowEdges(frame: Frame): MappedFlowEdge[] {
     type: "route",
     sourceHandle: "up-out",
     targetHandle: "back-in",
-    label: "知识来源",
     data: {
       taken: frame.status !== "ready",
       active: false,

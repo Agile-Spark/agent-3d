@@ -17,6 +17,12 @@ function statusText(data: FlowStepData): string {
   if (data.status === "waiting") {
     return "待补充";
   }
+  if (data.status === "blocked") {
+    return "阻断";
+  }
+  if (data.intercepted || (data.stepId === "V1" && data.status === "failed")) {
+    return "拦截";
+  }
   return statusLabel(data.status);
 }
 
@@ -40,15 +46,16 @@ export function StepNode({ data }: NodeProps<StepFlowNode>) {
         disabled={data.disabled}
         aria-pressed={data.selected}
         aria-label={`${data.stepId} ${data.title}，${statusText(data)}${data.attempt > 1 ? `，第${data.attempt}次` : ""}`}
+        tabIndex={data.disabled ? -1 : 0}
       >
         <span className="flow-node-line">
           <i>{data.stepId}</i>
           <small>
-            {data.offline ? "▣" : statusGlyph(data.status)} {statusText(data)}
-            {data.attempt > 1 ? ` · 第${data.attempt}次` : ""}
+            {data.offline ? "▣" : statusGlyph(data.intercepted ? "failed" : data.status)} {statusText(data)}
+            {data.attempt > 1 ? ` ·${data.attempt}次` : ""}
           </small>
         </span>
-        <b className={long ? "is-long" : ""}>{data.title}</b>
+        <b className={long || data.attempt > 1 ? "is-long" : ""}>{data.title}</b>
       </button>
       <Handle type="source" position={Position.Right} id="out-right" />
       <Handle type="source" position={Position.Left} id="out-left" />

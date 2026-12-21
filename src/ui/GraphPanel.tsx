@@ -75,6 +75,9 @@ function Canvas({ frame, dispatch, inspectId }: Props) {
         return {
           ...node,
           data: node.data as FlowNodeData,
+          focusable: node.focusable,
+          zIndex: node.zIndex,
+          tabIndex: node.focusable ? 0 : -1,
           ...(measured ? { measured } : {}),
         };
       }),
@@ -118,15 +121,14 @@ function Canvas({ frame, dispatch, inspectId }: Props) {
 
   const fitCanvas = useCallback(() => {
     void fitView({
-      padding: 0.04,
+      padding: 0.12,
       duration: 0,
       minZoom: 0.2,
       maxZoom: 1.6,
-      nodes: nodes.filter((node) => node.type === "step" || node.type === "group" || node.type === "band"),
     }).then(() => {
       setZoom(getZoom());
     });
-  }, [fitView, getZoom, nodes]);
+  }, [fitView, getZoom]);
 
   useEffect(() => {
     if (!nodesInitialized) {
@@ -143,9 +145,35 @@ function Canvas({ frame, dispatch, inspectId }: Props) {
     return () => window.removeEventListener("resize", onResize);
   }, [fitCanvas]);
 
+  const panNodeIntoView = useCallback((id: StepId) => {
+    const button = canvasRef.current?.querySelector<HTMLButtonElement>(`[data-focus-id="${id}"]`);
+    const viewport = canvasRef.current?.querySelector(".react-flow")?.getBoundingClientRect();
+    const rect = button?.getBoundingClientRect();
+    if (!button || !viewport || !rect) {
+      return;
+    }
+    const dx =
+      rect.left < viewport.left + 6
+        ? viewport.left + 6 - rect.left
+        : rect.right > viewport.right - 6
+          ? viewport.right - 6 - rect.right
+          : 0;
+    const dy =
+      rect.top < viewport.top + 6
+        ? viewport.top + 6 - rect.top
+        : rect.bottom > viewport.bottom - 6
+          ? viewport.bottom - 6 - rect.bottom
+          : 0;
+    if (dx !== 0 || dy !== 0) {
+      const current = getViewport();
+      void setViewport({ ...current, x: current.x + dx, y: current.y + dy }, { duration: 0 });
+    }
+  }, [getViewport, setViewport]);
+
   useEffect(() => {
     if (frame.expanded && inspectId) {
       lastInspect.current = inspectId;
+      panNodeIntoView(inspectId);
       return;
     }
     if (!frame.expanded && lastInspect.current) {
@@ -153,28 +181,9 @@ function Canvas({ frame, dispatch, inspectId }: Props) {
       lastInspect.current = null;
       const button = canvasRef.current?.querySelector<HTMLButtonElement>(`[data-focus-id="${id}"]`);
       button?.focus({ preventScroll: true });
-      const viewport = canvasRef.current?.querySelector(".react-flow")?.getBoundingClientRect();
-      const rect = button?.getBoundingClientRect();
-      if (button && viewport && rect) {
-        const dx =
-          rect.left < viewport.left + 6
-            ? viewport.left + 6 - rect.left
-            : rect.right > viewport.right - 6
-              ? viewport.right - 6 - rect.right
-              : 0;
-        const dy =
-          rect.top < viewport.top + 6
-            ? viewport.top + 6 - rect.top
-            : rect.bottom > viewport.bottom - 6
-              ? viewport.bottom - 6 - rect.bottom
-              : 0;
-        if (dx !== 0 || dy !== 0) {
-          const current = getViewport();
-          void setViewport({ ...current, x: current.x + dx, y: current.y + dy }, { duration: 0 });
-        }
-      }
+      panNodeIntoView(id);
     }
-  }, [frame.expanded, getViewport, inspectId, setViewport]);
+  }, [frame.expanded, inspectId, panNodeIntoView]);
 
   const onNodeClick = useCallback<NodeMouseHandler>(
     (_event, node) => {
@@ -233,7 +242,7 @@ function Canvas({ frame, dispatch, inspectId }: Props) {
           onMove={(_event, viewport) => setZoom(viewport.zoom)}
           nodesDraggable={false}
           nodesConnectable={false}
-          nodesFocusable
+          nodesFocusable={frame.status !== "ready"}
           edgesFocusable={false}
           elementsSelectable
           edgesReconnectable={false}
@@ -247,7 +256,7 @@ function Canvas({ frame, dispatch, inspectId }: Props) {
           minZoom={0.2}
           maxZoom={1.6}
           fitView
-          fitViewOptions={{ padding: 0.04 }}
+          fitViewOptions={{ padding: 0.12 }}
           proOptions={{ hideAttribution: false }}
           ariaLabelConfig={ariaLabelConfig}
           defaultEdgeOptions={{ animated: false }}

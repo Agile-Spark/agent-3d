@@ -126,9 +126,10 @@ export const FLOW_NOTES: readonly NoteBox[] = [
   { id: "note-r-dir", text: "← 03B", x: 1000, y: 212, tone: "route" },
   { id: "note-fork", text: "并行 / 单路", x: 1066, y: 171, tone: "route" },
   { id: "note-m1", text: "M1 汇合", x: 52, y: 121, tone: "route" },
-  { id: "note-retry-t", text: "查询超时 · 仅重试一次", x: 678, y: 106, tone: "warn" },
-  { id: "note-retry-r", text: "证据不足 · 仅重检一次", x: 720, y: 206 },
-  { id: "note-source", text: "知识来源", x: 539, y: 306, tone: "purple" },
+  { id: "note-retry-t", text: "查询超时 · 仅重试一次", x: 568, y: 106, tone: "warn" },
+  { id: "note-retry-r", text: "证据不足 · 仅重检一次", x: 736, y: 218 },
+  { id: "note-source", text: "知识来源", x: 618, y: 307, tone: "purple" },
+  { id: "note-fork-dot", text: "●", x: 1048, y: 164, tone: "route" },
   { id: "note-refuse", text: "拒绝路径", x: 64, y: 522, tone: "warn" },
   { id: "note-refuse-path", text: "T2 授权拒绝 → M1 汇合 → V2 安全回复", x: 161, y: 522, tone: "warn" },
   { id: "note-refuse-safe", text: "不读取同事单据，跳过草稿生成", x: 161, y: 550 },
@@ -147,3 +148,10 @@ export function nodeCenter(stepId: StepId): Point {
   const pos = FLOW_POSITIONS[stepId];
   return { x: pos.x + NODE_WIDTH / 2, y: pos.y + NODE_HEIGHT / 2 };
 }
+
+export const FIT_EXTENT = {
+  minX: -18,
+  minY: -10,
+  maxX: DIAGRAM_WIDTH + 16,
+  maxY: DIAGRAM_HEIGHT + 14,
+} as const;

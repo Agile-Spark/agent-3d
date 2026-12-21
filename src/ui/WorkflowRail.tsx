@@ -2,6 +2,7 @@ import { CHAIN_GROUPS } from "../content/chain";
 import { STEPS } from "../content/steps";
 import type { Frame, StageId, VisitStatus } from "../types/contract";
 import { statusGlyph } from "./chainView";
+import { stageDisplayStatus, supplemented } from "./present";
 
 interface Props {
   frame: Frame;
@@ -20,7 +21,7 @@ function stageStatus(frame: Frame, stageId: StageId, status: VisitStatus): Visit
   if (frame.status === "waiting" && stageId === 2) {
     return "waiting";
   }
-  return status;
+  return stageDisplayStatus(frame, status);
 }
 
 function stageWord(status: VisitStatus | "waiting"): string {
@@ -33,6 +34,8 @@ function stageWord(status: VisitStatus | "waiting"): string {
       return "待补充";
     case "skipped":
       return "绕过";
+    case "blocked":
+      return "受阻";
     case "failed":
       return "失败";
     default:
@@ -59,7 +62,7 @@ function stageDetail(frame: Frame, stageId: StageId, status: VisitStatus | "wait
     return live;
   }
   if (frame.status === "waiting" && stageId > 2) {
-    return "待补充单号后解锁";
+    return "待补充单号后继续";
   }
   if (status === "skipped" && stageId === 5) {
     return "未进入草稿生成";
@@ -88,12 +91,25 @@ function readout(frame: Frame): { title: string; text: string } {
     return { title: "P3 · 缺少出差申请编号", text: frame.waitPoint?.reason ?? "当前请求已挂起，补充单号后，只查询本人的申请。" };
   }
   if (frame.status === "ended") {
+    if (frame.teachingCompare) {
+      return {
+        title: "V1 · 核验拦截",
+        text: "草稿与已核对事实不一致，改用安全模板。",
+      };
+    }
     return { title: "演示结束", text: "已交付回复 · 可点选节点回看" };
+  }
+  if (supplemented(frame) && frame.activeVisits.some((visit) => visit.stepId === "P3")) {
+    return { title: "P3 · 已补充 TR-042", text: "已解除等待，本次只查本人申请。" };
   }
   const live = frame.activeVisits
     .map((visit) => `${visit.stepId} ${STEPS[visit.stepId].title}${visit.attempt > 1 ? " · 第 2 次" : ""}`)
     .join(" / ");
   if (live) {
+    const lanes = new Set(frame.activeVisits.map((visit) => STEPS[visit.stepId].lane));
+    if (lanes.has("tool") && lanes.has("retrieval")) {
+      return { title: "03 · 并行查证", text: live };
+    }
     const first = frame.activeVisits[0];
     const stage = first ? STEPS[first.stepId].stage : 1;
     const group = CHAIN_GROUPS.find((item) => item.stage === stage);

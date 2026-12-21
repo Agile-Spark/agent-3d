@@ -435,12 +435,18 @@ button:focus-visible,
   border-color: #438477;
 }
 
-.stage-row.status-skipped code {
+.stage-row.status-skipped code,
+.stage-row.status-blocked code {
   border-style: dashed;
 }
 
-.stage-row.status-skipped b {
+.stage-row.status-skipped b,
+.stage-row.status-blocked b {
   color: var(--muted);
+}
+
+.stage-row.status-blocked {
+  background: #fff8ee;
 }
 
 .stage-readout {
@@ -660,6 +666,25 @@ button:focus-visible,
   background: #f7f9fc;
 }
 
+.react-flow__viewport {
+  isolation: isolate;
+}
+
+.react-flow__node-group,
+.react-flow__node-band {
+  z-index: 0 !important;
+  pointer-events: none;
+}
+
+.react-flow .react-flow__edges {
+  z-index: 1;
+}
+
+.react-flow__edgelabel-renderer,
+.react-flow__node-note {
+  z-index: 2 !important;
+}
+
 .react-flow__node-step {
   z-index: 4 !important;
 }
@@ -687,7 +712,6 @@ button:focus-visible,
   background: #e1e8f1;
   border: 0;
   border-radius: 7px;
-  pointer-events: none;
 }
 
 .flow-band {
@@ -704,6 +728,13 @@ button:focus-visible,
   height: auto !important;
 }
 
+.react-flow__node[data-id="fit-min"],
+.react-flow__node[data-id="fit-max"] {
+  width: 12px !important;
+  height: 12px !important;
+  opacity: 0;
+}
+
 .flow-group-label {
   padding: 2px 8px 0;
   font-size: 13px;
@@ -711,6 +742,8 @@ button:focus-visible,
   line-height: 1.2;
   color: var(--ink);
   white-space: nowrap;
+  width: max-content;
+  max-width: 100%;
 }
 
 .flow-note {
@@ -750,6 +783,7 @@ button:focus-visible,
 .flow-node {
   width: 116px;
   height: 54px;
+  overflow: hidden;
 }
 
 .flow-node-button {
@@ -759,21 +793,24 @@ button:focus-visible,
   flex-direction: column;
   align-items: stretch;
   justify-content: center;
-  gap: 2px;
-  padding: 5px 9px;
+  gap: 1px;
+  padding: 4px 6px;
   border: 1.4px solid #6f7f94;
   border-radius: 5px;
   background: white;
   text-align: left;
   color: var(--ink);
+  overflow: hidden;
+  white-space: normal;
 }
 
 .flow-node-line {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 3px;
-  font-size: 13px;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -784,17 +821,23 @@ button:focus-visible,
 }
 
 .flow-node-button b {
-  font-size: 15px;
-  line-height: 1.17;
+  font-size: 13px;
+  line-height: 1.15;
   white-space: nowrap;
+  overflow: hidden;
+  max-width: 100%;
 }
 
 .flow-node-button b.is-long {
-  font-size: 13px;
+  font-size: 11px;
+  letter-spacing: -0.04em;
 }
 
 .flow-node-button small {
-  font-size: 12px;
+  font-size: 11px;
+  overflow: hidden;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .flow-node.is-active .flow-node-button {

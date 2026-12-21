@@ -1,9 +1,10 @@
+import { useEffect, useRef } from "react";
 import { CHAIN_GROUPS, NODE_SPECS, OFFLINE_GROUP, isOnlineStep } from "../content/chain";
-import { STEPS } from "../content/steps";
 import type { Frame, PlayerCommand, StepId } from "../types/contract";
 import { nodeOf, statusGlyph } from "./chainView";
 import { detailExtras } from "./detailExtras";
 import { statusLabel } from "./format";
+import { displayCopy, interceptLabel, nodeDisplayStatus } from "./present";
 
 interface Props {
   frame: Frame;
@@ -24,18 +25,29 @@ function groupMeta(stepId: StepId): { code: string; title: string } {
 export function DetailPanel({ frame, dispatch, inspectId }: Props) {
   const detail = frame.detail;
   const stepId = detail.stepId ?? inspectId;
+  const backRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    backRef.current?.focus({ preventScroll: true });
+  }, [stepId, frame.expanded]);
+
   if (!frame.expanded || !stepId) {
     return null;
   }
   const extras = detailExtras(frame);
   const spec = NODE_SPECS[stepId];
-  const step = STEPS[stepId];
   const group = groupMeta(stepId);
   const graphNode = isOnlineStep(stepId) ? nodeOf(frame, stepId) : undefined;
   const offline = stepId.startsWith("K");
   const blocked = Boolean(detail.blockedReason) || (!offline && !detail.stepId);
   const attempt = graphNode?.attempt ?? 1;
-  const status = blocked ? (graphNode?.status ?? "blocked") : detail.status;
+  const rawStatus = blocked ? (graphNode?.status ?? "blocked") : detail.status;
+  const status = nodeDisplayStatus(frame, rawStatus === "skipped" && blocked ? "skipped" : rawStatus);
+  const blockedStatus = blocked ? nodeDisplayStatus(frame, graphNode?.status ?? "blocked") : status;
+  const shownStatus = blocked ? blockedStatus : status;
+  const intercept = interceptLabel(frame, stepId, shownStatus);
+  const statusWord = offline
+    ? "离线"
+    : intercept ?? (shownStatus === "waiting" ? "待补充" : shownStatus === "blocked" ? "阻断" : statusLabel(shownStatus));
   const hasSite = !blocked && (offline || detail.outputReady || detail.status === "active" || detail.status === "waiting" || detail.status === "failed" || detail.status === "done");
   const showCompare =
     Boolean(frame.teachingCompare) &&
@@ -47,6 +59,7 @@ export function DetailPanel({ frame, dispatch, inspectId }: Props) {
       <div className="aside-head">
         <h2>节点详情</h2>
         <button
+          ref={backRef}
           type="button"
           className="back-rail"
           aria-label="关闭节点详情，返回工作流，Esc"
@@ -65,7 +78,7 @@ export function DetailPanel({ frame, dispatch, inspectId }: Props) {
             <code>{stepId}</code> {spec.title}
           </b>
           <span>
-            {offline ? "▣" : statusGlyph(status)} {offline ? "离线" : statusLabel(status)}
+            {offline ? "▣" : statusGlyph(intercept ? "failed" : shownStatus)} {statusWord}
             {!offline && hasSite ? ` · 第 ${attempt} 次` : ""}
           </span>
         </div>
@@ -85,26 +98,11 @@ export function DetailPanel({ frame, dispatch, inspectId }: Props) {
               <dd>—</dd>
             </dl>
             <p className="muted">没有执行现场，播放位置保持不变。</p>
-            <h3>节点职责定义</h3>
-            <p>{step.explanation}</p>
-            <ol>
-              {spec.ops.map((op) => (
-                <li key={op.label}>
-                  {op.label}
-                  {op.fork ? <div className="fork">{op.fork.join(" · ")}</div> : null}
-                </li>
-              ))}
-            </ol>
-            <div className="rule">
-              <b>判断规则</b>
-              {spec.judge}
-            </div>
-            <p className="muted">以上是节点职责定义，不是本轮已经执行的结果。</p>
           </>
         ) : (
           <>
             <h3>节点职责</h3>
-            <p>{detail.explanation}</p>
+            <p>{displayCopy(detail.explanation)}</p>
             <ol>
               {spec.ops.map((op) => (
                 <li key={op.label}>
@@ -122,11 +120,11 @@ export function DetailPanel({ frame, dispatch, inspectId }: Props) {
               <dt>输入</dt>
               <dd>{detail.input}</dd>
               <dt>动作</dt>
-              <dd>{detail.action}</dd>
+              <dd>{displayCopy(detail.action)}</dd>
               <dt>输出</dt>
               <dd>{detail.output}</dd>
               <dt>流向</dt>
-              <dd>{detail.destination}</dd>
+              <dd>{displayCopy(detail.destination)}</dd>
             </dl>
             <h3>状态变更</h3>
             <ul>

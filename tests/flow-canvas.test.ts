@@ -62,8 +62,13 @@ describe("完整 React Flow 画布映射", () => {
       throw new Error("缺少检索或离线分组");
     }
     expect(offline.y).toBeGreaterThan(retrieval.y);
-    expect(edges.find((edge) => edge.id === "K3-R2")?.label).toBe("知识来源");
-    expect(edges.find((edge) => edge.id === "K5-R4")?.label).toBe("知识来源");
+    expect(edges.find((edge) => edge.id === "K3-R2")?.label).toBeUndefined();
+    expect(edges.find((edge) => edge.id === "K5-R4")?.label).toBeUndefined();
+    expect(nodes.find((node) => node.id === "note-source")?.data).toEqual(
+      expect.objectContaining({ kind: "note", text: "知识来源" }),
+    );
+    expect(nodes.filter((node) => node.type !== "step").every((node) => node.focusable === false)).toBe(true);
+    expect(nodes.filter((node) => node.type === "step").every((node) => node.focusable === false)).toBe(true);
   });
 
   it("S0 并行停点两节点同时高亮，回退到同一停点映射一致", () => {
@@ -147,7 +152,10 @@ describe("完整 React Flow 画布映射", () => {
 
     state = at("S5", 80000);
     state = reducePlayer(state, { type: "selectNode", stepId: "V1" });
-    const v1 = detailExtras(assembleFrame(state));
-    expect(v1.beforeAfter.some((item) => item.includes("500") && item.includes("50"))).toBe(true);
+    const v1Frame = assembleFrame(state);
+    const v1 = detailExtras(v1Frame);
+    expect(v1Frame.teachingCompare?.wrongValue).toBe("500");
+    expect(v1.beforeAfter.some((item) => item.includes("500"))).toBe(false);
+    expect(JSON.stringify(v1)).not.toContain("500 元");
   });
 });
