@@ -1,0 +1,15 @@
+{
+  "project": "agent-3d",
+  "purpose": "企业问答 Agent 工作流演示站",
+  "github": "https://github.com/Agile-Spark/agent-3d",
+  "playbook": "docs/iteration-playbook.md",
+  "docsRoot": "docs",
+  "requirementsRoot": "docs/requirements",
+  "archiveRoot": "docs/archive",
+  "roles": {
+    "owner": "项目负责人",
+    "product": "产品",
+    "engineering": "工程",
+    "qa": "测试与验收"
+  }
+}
