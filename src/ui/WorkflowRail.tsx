@@ -1,4 +1,3 @@
-import { CHAIN_GROUPS } from "../content/chain";
 import { STEPS } from "../content/steps";
 import type { Frame, StageId, VisitStatus } from "../types/contract";
 import { statusGlyph } from "./chainView";
@@ -61,6 +60,9 @@ function stageDetail(frame: Frame, stageId: StageId, status: VisitStatus | "wait
   if (live) {
     return live;
   }
+  if (status === "blocked" && stageId > 2) {
+    return frame.status === "waiting" ? "待补充单号后解锁" : "需提供单号后执行";
+  }
   if (frame.status === "waiting" && stageId > 2) {
     return "待补充单号后继续";
   }
@@ -83,7 +85,7 @@ function stageDetail(frame: Frame, stageId: StageId, status: VisitStatus | "wait
   return STAGE_SUMMARIES[stageId];
 }
 
-function readout(frame: Frame): { title: string; text: string } {
+function readout(frame: Frame): { title: string; text: string; compare?: string } {
   if (frame.status === "ready") {
     return { title: "从员工的问题开始", text: "两路查证后计算差额，答案可追溯到来源。" };
   }
@@ -95,9 +97,10 @@ function readout(frame: Frame): { title: string; text: string } {
       return {
         title: "V1 · 核验拦截",
         text: "草稿与已核对事实不一致，改用安全模板。",
+        compare: `已拦截 草稿 ${frame.teachingCompare.wrongValue} 元 → 核对后 ${frame.teachingCompare.correctValue} 元`,
       };
     }
-    return { title: "演示结束", text: "已交付回复 · 可点选节点回看" };
+    return { title: "回复已交付", text: "可点选节点回看本轮现场，或重播当前情景。" };
   }
   if (supplemented(frame) && frame.activeVisits.some((visit) => visit.stepId === "P3")) {
     return { title: "P3 · 已补充 TR-042", text: "已解除等待，本次只查本人申请。" };
@@ -111,12 +114,13 @@ function readout(frame: Frame): { title: string; text: string } {
       return { title: "03 · 并行查证", text: live };
     }
     const first = frame.activeVisits[0];
-    const stage = first ? STEPS[first.stepId].stage : 1;
-    const group = CHAIN_GROUPS.find((item) => item.stage === stage);
-    return {
-      title: group ? `${group.code} · ${group.title}` : "当前步骤",
-      text: live,
-    };
+    if (first) {
+      return {
+        title: `${first.stepId} · ${STEPS[first.stepId].title}${first.attempt > 1 ? " · 第 2 次" : ""}`,
+        text: live,
+      };
+    }
+    return { title: "当前现场", text: frame.narration };
   }
   return { title: "当前现场", text: frame.narration };
 }
@@ -152,6 +156,7 @@ export function WorkflowRail({ frame }: Props) {
       <div className="stage-readout">
         <b>{summary.title}</b>
         <p>{summary.text}</p>
+        {summary.compare ? <p className="detail-compare">{summary.compare}</p> : null}
       </div>
     </aside>
   );

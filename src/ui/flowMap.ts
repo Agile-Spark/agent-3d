@@ -100,6 +100,10 @@ function edgeCondition(source: string, target: string): string {
   return EDGE_CONDITIONS[`${source}-${target}`] ?? "按当前情景的已选路径继续";
 }
 
+function sourceSettled(status: VisitStatus): boolean {
+  return status === "done" || status === "failed";
+}
+
 function visitTaken(frame: Frame, source: OnlineStepId, target: OnlineStepId): boolean {
   if (!reachableOnline(frame, source) || !reachableOnline(frame, target)) {
     return false;
@@ -111,7 +115,10 @@ function visitTaken(frame: Frame, source: OnlineStepId, target: OnlineStepId): b
   if (source === target) {
     return frame.visits.some((visit) => visit.stepId === source && visit.attempt > 1 && visit.startMs <= frame.playheadMs);
   }
-  return businessNext(frame, source).includes(target) || frame.visits.some((visit) => visit.stepId === target && visit.startMs <= frame.playheadMs);
+  if (CONDITION_EDGES.has(`${source}-${target}`) && !sourceSettled(sourceNode.status)) {
+    return false;
+  }
+  return businessNext(frame, source).includes(target);
 }
 
 function edgeActive(frame: Frame, source: string, target: string): boolean {
@@ -216,13 +223,13 @@ export function mapFlowNodes(frame: Frame, inspectId: StepId | null = null): Map
       draggable: false,
       selectable: true,
       connectable: false,
-      focusable: frame.status !== "ready",
+      focusable: false,
       zIndex: 4,
       data: {
         kind: "step",
         stepId,
         title: STEPS[stepId].title,
-        status: nodeDisplayStatus(frame, node?.status ?? "pending"),
+        status: nodeDisplayStatus(frame, node?.status ?? "pending", stepId),
         attempt: node?.attempt ?? 0,
         active: node?.status === "active" || frame.activeVisits.some((visit) => visit.stepId === stepId),
         selected: isSelected(frame, stepId, inspectId),
@@ -245,7 +252,7 @@ export function mapFlowNodes(frame: Frame, inspectId: StepId | null = null): Map
     draggable: false,
     selectable: true,
     connectable: false,
-    focusable: frame.status !== "ready",
+    focusable: false,
     zIndex: 4,
     data: {
       kind: "step",

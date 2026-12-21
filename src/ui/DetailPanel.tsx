@@ -41,9 +41,10 @@ export function DetailPanel({ frame, dispatch, inspectId }: Props) {
   const blocked = Boolean(detail.blockedReason) || (!offline && !detail.stepId);
   const attempt = graphNode?.attempt ?? 1;
   const rawStatus = blocked ? (graphNode?.status ?? "blocked") : detail.status;
-  const status = nodeDisplayStatus(frame, rawStatus === "skipped" && blocked ? "skipped" : rawStatus);
-  const blockedStatus = blocked ? nodeDisplayStatus(frame, graphNode?.status ?? "blocked") : status;
+  const status = nodeDisplayStatus(frame, rawStatus === "skipped" && blocked ? "skipped" : rawStatus, stepId);
+  const blockedStatus = blocked ? nodeDisplayStatus(frame, graphNode?.status ?? "blocked", stepId) : status;
   const shownStatus = blocked ? blockedStatus : status;
+  const presentedSkip = shownStatus === "skipped";
   const intercept = interceptLabel(frame, stepId, shownStatus);
   const statusWord = offline
     ? "离线"
@@ -92,7 +93,11 @@ export function DetailPanel({ frame, dispatch, inspectId }: Props) {
 
         {blocked ? (
           <>
-            <p className="detail-warning">{detail.blockedReason ?? graphNode?.explanation ?? "当前不能查看本轮现场。"}</p>
+            <p className="detail-warning">
+              {presentedSkip
+                ? (graphNode?.explanation ?? "本次未选择该分支或未满足执行条件，无可查看的输出。")
+                : (detail.blockedReason ?? graphNode?.explanation ?? "当前不能查看本轮现场。")}
+            </p>
             <dl>
               <dt>输出</dt>
               <dd>—</dd>

@@ -77,7 +77,7 @@ function Canvas({ frame, dispatch, inspectId }: Props) {
           data: node.data as FlowNodeData,
           focusable: node.focusable,
           zIndex: node.zIndex,
-          tabIndex: node.focusable ? 0 : -1,
+          tabIndex: -1,
           ...(measured ? { measured } : {}),
         };
       }),
@@ -242,7 +242,7 @@ function Canvas({ frame, dispatch, inspectId }: Props) {
           onMove={(_event, viewport) => setZoom(viewport.zoom)}
           nodesDraggable={false}
           nodesConnectable={false}
-          nodesFocusable={frame.status !== "ready"}
+          nodesFocusable={false}
           edgesFocusable={false}
           elementsSelectable
           edgesReconnectable={false}

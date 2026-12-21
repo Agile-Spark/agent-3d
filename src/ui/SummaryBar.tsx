@@ -18,27 +18,29 @@ export function SummaryBar({ frame }: Props) {
       </div>
       <div>
         <span>回复</span>
-        {frame.status === "ready" ? (
-          <em>发送后显示回复。</em>
-        ) : waiting ? (
-          <em className="is-waiting">请提供出差申请编号</em>
-        ) : delivered.length > 0 ? (
-          delivered.map((message) => (
-            <p key={message.id}>
-              {message.segments.map((segment) => segment.text).join("")}
-            </p>
-          ))
-        ) : historyAsk ? (
-          <em>追问：请提供出差申请编号 · 已补充 TR-042</em>
-        ) : replies.length === 0 ? (
-          <em>尚未交付回复。</em>
-        ) : (
-          replies.map((message) => (
-            <p key={message.id}>
-              {message.segments.map((segment) => segment.text).join("")}
-            </p>
-          ))
-        )}
+        <div className="summary-copy">
+          {frame.status === "ready" ? (
+            <em>发送后显示回复。</em>
+          ) : waiting ? (
+            <em className="is-waiting">请提供出差申请编号</em>
+          ) : delivered.length > 0 ? (
+            delivered.map((message) => (
+              <p key={message.id}>
+                {message.segments.map((segment) => segment.text).join("")}
+              </p>
+            ))
+          ) : historyAsk ? (
+            <em>追问：请提供出差申请编号 · 已补充 TR-042</em>
+          ) : replies.length === 0 ? (
+            <em>尚未交付回复。</em>
+          ) : (
+            replies.map((message) => (
+              <p key={message.id}>
+                {message.segments.map((segment) => segment.text).join("")}
+              </p>
+            ))
+          )}
+        </div>
       </div>
     </section>
   );

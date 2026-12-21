@@ -14,7 +14,8 @@ describe("T13 呈现层修复", () => {
     expect(waiting.status).toBe("waiting");
     expect(t1?.status).toBe("skipped");
     expect(r1?.status).toBe("skipped");
-    expect(nodeDisplayStatus(waiting, t1?.status ?? "pending")).toBe("blocked");
+    expect(nodeDisplayStatus(waiting, t1?.status ?? "pending", "T1")).toBe("blocked");
+    expect(nodeDisplayStatus(waiting, r1?.status ?? "pending", "R1")).toBe("skipped");
     expect(stageDisplayStatus(waiting, waiting.stages.find((stage) => stage.id === 3)?.status ?? "pending")).toBe(
       "blocked",
     );
@@ -29,7 +30,7 @@ describe("T13 呈现层修复", () => {
     expect(supplemented(after)).toBe(true);
     expect(after.graphNodes.find((node) => node.stepId === "T1")?.status).toBe("pending");
     expect(after.graphNodes.find((node) => node.stepId === "R1")?.status).toBe("skipped");
-    expect(nodeDisplayStatus(after, "skipped")).toBe("skipped");
+    expect(nodeDisplayStatus(after, "skipped", "R1")).toBe("skipped");
     const mapped = mapFlowNodes(after).find((node) => node.id === "T1");
     expect(mapped?.data).toEqual(expect.objectContaining({ kind: "step", status: "pending" }));
     const r1Mapped = mapFlowNodes(after).find((node) => node.id === "R1");
@@ -42,7 +43,7 @@ describe("T13 呈现层修复", () => {
   it("S2 真正跳过保持跳过，输出为 —", () => {
     const ended = frameAt("S2", 33000);
     expect(ended.graphNodes.find((node) => node.stepId === "R1")?.status).toBe("skipped");
-    expect(nodeDisplayStatus(ended, "skipped")).toBe("skipped");
+    expect(nodeDisplayStatus(ended, "skipped", "R1")).toBe("skipped");
     const skipped = assembleFrame(reducePlayer(at("S2", 33000), { type: "selectNode", stepId: "R1" }));
     expect(skipped.detail.output).toBe("—");
     expect(skipped.detail.blockedReason).toBeTruthy();
