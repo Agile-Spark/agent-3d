@@ -4,7 +4,7 @@ import type { Frame, PlayerCommand, StepId } from "../types/contract";
 import { nodeOf, statusGlyph } from "./chainView";
 import { detailExtras } from "./detailExtras";
 import { statusLabel } from "./format";
-import { displayCopy, interceptLabel, nodeDisplayStatus } from "./present";
+import { interceptLabel, nodeDisplayStatus } from "./present";
 
 interface Props {
   frame: Frame;
@@ -26,14 +26,19 @@ export function DetailPanel({ frame, dispatch, inspectId }: Props) {
   const detail = frame.detail;
   const stepId = detail.stepId ?? inspectId;
   const backRef = useRef<HTMLButtonElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     backRef.current?.focus({ preventScroll: true });
+  }, [stepId, frame.expanded]);
+  // 换节点时回到第一段，避免沿用上一步的滚动位置。
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
   }, [stepId, frame.expanded]);
 
   if (!frame.expanded || !stepId) {
     return null;
   }
-  const extras = detailExtras(frame);
+  const extras = detailExtras(frame, stepId);
   const spec = NODE_SPECS[stepId];
   const group = groupMeta(stepId);
   const graphNode = isOnlineStep(stepId) ? nodeOf(frame, stepId) : undefined;
@@ -49,11 +54,16 @@ export function DetailPanel({ frame, dispatch, inspectId }: Props) {
   const statusWord = offline
     ? "离线"
     : intercept ?? (shownStatus === "waiting" ? "待补充" : shownStatus === "blocked" ? "阻断" : statusLabel(shownStatus));
-  const hasSite = !blocked && (offline || detail.outputReady || detail.status === "active" || detail.status === "waiting" || detail.status === "failed" || detail.status === "done");
+  const hasSite =
+    !blocked &&
+    (offline ||
+      detail.outputReady ||
+      detail.status === "active" ||
+      detail.status === "waiting" ||
+      detail.status === "failed" ||
+      detail.status === "done");
   const showCompare =
-    Boolean(frame.teachingCompare) &&
-    hasSite &&
-    ["G8", "V1", "V2"].includes(stepId);
+    Boolean(frame.teachingCompare) && hasSite && ["G8", "V1", "V2"].includes(stepId);
 
   return (
     <aside className="side-rail is-detail" aria-label="工作流与节点详情">
@@ -84,7 +94,13 @@ export function DetailPanel({ frame, dispatch, inspectId }: Props) {
           </span>
         </div>
       </div>
-      <div className="detail-body" tabIndex={0} role="region" aria-label={`${spec.title}详情，可上下滚动`}>
+      <div
+        ref={bodyRef}
+        className="detail-body"
+        tabIndex={0}
+        role="region"
+        aria-label={`${spec.title}详情，可上下滚动`}
+      >
         {showCompare && frame.teachingCompare ? (
           <p className="detail-compare">
             已拦截 草稿 {frame.teachingCompare.wrongValue} 元 → 核对后 {frame.teachingCompare.correctValue} 元
@@ -92,66 +108,55 @@ export function DetailPanel({ frame, dispatch, inspectId }: Props) {
         ) : null}
 
         {blocked ? (
-          <>
-            <p className="detail-warning">
-              {presentedSkip
-                ? (graphNode?.explanation ?? "本次未选择该分支或未满足执行条件，无可查看的输出。")
-                : (detail.blockedReason ?? graphNode?.explanation ?? "当前不能查看本轮现场。")}
-            </p>
-            <dl>
-              <dt>输出</dt>
-              <dd>—</dd>
-            </dl>
-            <p className="muted">没有执行现场，播放位置保持不变。</p>
-          </>
-        ) : (
-          <>
-            <h3>节点职责</h3>
-            <p>{displayCopy(detail.explanation)}</p>
-            <ol>
-              {spec.ops.map((op) => (
-                <li key={op.label}>
-                  {op.label}
-                  {op.fork ? <div className="fork">{op.fork.join(" · ")}</div> : null}
-                </li>
-              ))}
-            </ol>
-            <div className="rule">
-              <b>判断规则</b>
-              {spec.judge}
-            </div>
-            <h3>{offline ? "离线准备" : "本轮现场"}</h3>
-            <dl>
-              <dt>输入</dt>
-              <dd>{detail.input}</dd>
-              <dt>动作</dt>
-              <dd>{displayCopy(detail.action)}</dd>
-              <dt>输出</dt>
-              <dd>{detail.output}</dd>
-              <dt>流向</dt>
-              <dd>{displayCopy(detail.destination)}</dd>
-            </dl>
-            <h3>状态变更</h3>
-            <ul>
-              {extras.beforeAfter.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-            <h3>分支与重试原因</h3>
-            <ul>
-              {extras.branchRetry.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-            <h3>模拟数据</h3>
-            <ul>
-              {extras.simulatedData.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-            <p className="muted">{offline ? "离线旁路不改变在线播放位置。" : "仅展示当前停点已经可见的信息。"}</p>
-          </>
-        )}
+          <p className="detail-warning">
+            {presentedSkip
+              ? (graphNode?.explanation ?? "本次未选择该分支或未满足执行条件，无可查看的输出。")
+              : (detail.blockedReason ?? graphNode?.explanation ?? "当前不能查看本轮现场。")}
+          </p>
+        ) : null}
+
+        {extras.sections.map((section, index) => (
+          <section
+            key={section.key}
+            className={`detail-section detail-section-${section.key}`}
+            aria-labelledby={`detail-heading-${section.key}`}
+          >
+            <h3 id={`detail-heading-${section.key}`}>
+              <span className="detail-section-index" aria-hidden="true">
+                {index + 1}
+              </span>
+              {section.title}
+            </h3>
+            {section.paragraphs.map((line, lineIndex) => (
+              <p key={`${section.key}-p-${lineIndex}`}>{line}</p>
+            ))}
+            {section.bullets.length > 0 ? (
+              <ul>
+                {section.bullets.map((line, lineIndex) => (
+                  <li key={`${section.key}-b-${lineIndex}`}>{line}</li>
+                ))}
+              </ul>
+            ) : null}
+            {section.ops && section.ops.length > 0 ? (
+              <ol>
+                {section.ops.map((op) => (
+                  <li key={op.label}>
+                    {op.label}
+                    {op.fork ? <div className="fork">{op.fork.join(" · ")}</div> : null}
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+            {section.rule ? (
+              <div className="rule">
+                <b>判断规则</b>
+                {section.rule}
+              </div>
+            ) : null}
+          </section>
+        ))}
+
+        <p className="muted">{offline ? "离线旁路不改变在线播放位置。" : "仅展示当前停点已经可见的信息。"}</p>
       </div>
     </aside>
   );
