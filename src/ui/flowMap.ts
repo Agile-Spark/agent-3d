@@ -104,6 +104,24 @@ function sourceSettled(status: VisitStatus): boolean {
   return status === "done" || status === "failed";
 }
 
+function visitReached(frame: Frame, stepId: OnlineStepId): boolean {
+  return frame.visits.some((visit) => visit.stepId === stepId && visit.startMs <= frame.playheadMs);
+}
+
+function occurredRecheck(frame: Frame): boolean {
+  return frame.visits.some(
+    (sourceVisit) =>
+      sourceVisit.stepId === "R6" &&
+      sourceVisit.startMs <= frame.playheadMs &&
+      frame.visits.some(
+        (retryVisit) =>
+          retryVisit.stepId === "R1" &&
+          retryVisit.attempt === sourceVisit.attempt + 1 &&
+          retryVisit.startMs <= frame.playheadMs,
+      ),
+  );
+}
+
 function visitTaken(frame: Frame, source: OnlineStepId, target: OnlineStepId): boolean {
   if (!reachableOnline(frame, source) || !reachableOnline(frame, target)) {
     return false;
@@ -114,6 +132,17 @@ function visitTaken(frame: Frame, source: OnlineStepId, target: OnlineStepId): b
   }
   if (source === target) {
     return frame.visits.some((visit) => visit.stepId === source && visit.attempt > 1 && visit.startMs <= frame.playheadMs);
+  }
+  // 重检边跟截至当前停点已发生的实例迁移，不被当前 R6 尝试覆盖。
+  if (source === "R6" && target === "R1") {
+    return occurredRecheck(frame);
+  }
+  // 汇合边只在当前 R6 已结束且 M1 实际开始后标已走。
+  if (source === "R6" && target === "M1") {
+    if (!sourceSettled(sourceNode.status) || !visitReached(frame, "M1")) {
+      return false;
+    }
+    return businessNext(frame, source).includes(target);
   }
   if (CONDITION_EDGES.has(`${source}-${target}`) && !sourceSettled(sourceNode.status)) {
     return false;
