@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Background,
   MarkerType,
@@ -11,27 +11,28 @@ import {
   type OnNodesChange,
 } from "@xyflow/react";
 import { isOfflineStep, isOnlineStep } from "../content/chain";
-import type { Frame, PlayerCommand } from "../types/contract";
-import { BackEdge, LoopEdge, SmoothEdge } from "./FlowEdges";
-import { GroupNode, StepNode } from "./FlowNodes";
+import type { Frame, PlayerCommand, StepId } from "../types/contract";
+import { RouteEdge } from "./FlowEdges";
+import { BandNode, GroupNode, NoteNode, StepNode } from "./FlowNodes";
 import { mapFlowEdges, mapFlowNodes, type FlowNodeData } from "./flowMap";
 
 interface Props {
   frame: Frame;
   dispatch: (command: PlayerCommand) => void;
+  inspectId: StepId | null;
 }
 
-type CanvasNode = Node<FlowNodeData, "step" | "group">;
+type CanvasNode = Node<FlowNodeData, "step" | "group" | "note" | "band">;
 
 const nodeTypes = {
   step: StepNode,
   group: GroupNode,
+  note: NoteNode,
+  band: BandNode,
 };
 
 const edgeTypes = {
-  smoothstep: SmoothEdge,
-  loop: LoopEdge,
-  back: BackEdge,
+  route: RouteEdge,
 };
 
 const ariaLabelConfig = {
@@ -42,7 +43,7 @@ const ariaLabelConfig = {
   "edge.a11yDescription.default": "流程连线，只读展示。",
 };
 
-function visualStamp(frame: Frame): string {
+function visualStamp(frame: Frame, inspectId: StepId | null): string {
   return [
     frame.runId,
     frame.playheadMs,
@@ -50,22 +51,26 @@ function visualStamp(frame: Frame): string {
     frame.expanded ? "1" : "0",
     frame.focusVisitKey ?? "",
     frame.detail.stepId ?? "",
+    inspectId ?? "",
     frame.scenarioId,
     frame.activeVisits.map((visit) => `${visit.stepId}:${visit.attempt}:${visit.status}`).join(","),
   ].join("|");
 }
 
-function Canvas({ frame, dispatch }: Props) {
-  const { fitView } = useReactFlow();
+function Canvas({ frame, dispatch, inspectId }: Props) {
+  const { fitView, zoomIn, zoomOut, getZoom, getViewport, setViewport } = useReactFlow();
   const nodesInitialized = useNodesInitialized();
   const [measuredById, setMeasuredById] = useState<Record<string, { width: number; height: number }>>(
     {},
   );
-  const stamp = visualStamp(frame);
+  const [zoom, setZoom] = useState(1);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const lastInspect = useRef<StepId | null>(null);
+  const stamp = visualStamp(frame, inspectId);
 
   const nodes = useMemo<CanvasNode[]>(
     () =>
-      mapFlowNodes(frame).map((node) => {
+      mapFlowNodes(frame, inspectId).map((node) => {
         const measured = measuredById[node.id];
         return {
           ...node,
@@ -81,7 +86,7 @@ function Canvas({ frame, dispatch }: Props) {
     () =>
       mapFlowEdges(frame).map((edge) => ({
         ...edge,
-        markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
+        markerEnd: { type: MarkerType.ArrowClosed, width: 12, height: 12 },
         animated: false,
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -112,8 +117,16 @@ function Canvas({ frame, dispatch }: Props) {
   }, []);
 
   const fitCanvas = useCallback(() => {
-    void fitView({ padding: 0.16, duration: 0 });
-  }, [fitView]);
+    void fitView({
+      padding: 0.04,
+      duration: 0,
+      minZoom: 0.2,
+      maxZoom: 1.6,
+      nodes: nodes.filter((node) => node.type === "step" || node.type === "group" || node.type === "band"),
+    }).then(() => {
+      setZoom(getZoom());
+    });
+  }, [fitView, getZoom, nodes]);
 
   useEffect(() => {
     if (!nodesInitialized) {
@@ -129,6 +142,39 @@ function Canvas({ frame, dispatch }: Props) {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [fitCanvas]);
+
+  useEffect(() => {
+    if (frame.expanded && inspectId) {
+      lastInspect.current = inspectId;
+      return;
+    }
+    if (!frame.expanded && lastInspect.current) {
+      const id = lastInspect.current;
+      lastInspect.current = null;
+      const button = canvasRef.current?.querySelector<HTMLButtonElement>(`[data-focus-id="${id}"]`);
+      button?.focus({ preventScroll: true });
+      const viewport = canvasRef.current?.querySelector(".react-flow")?.getBoundingClientRect();
+      const rect = button?.getBoundingClientRect();
+      if (button && viewport && rect) {
+        const dx =
+          rect.left < viewport.left + 6
+            ? viewport.left + 6 - rect.left
+            : rect.right > viewport.right - 6
+              ? viewport.right - 6 - rect.right
+              : 0;
+        const dy =
+          rect.top < viewport.top + 6
+            ? viewport.top + 6 - rect.top
+            : rect.bottom > viewport.bottom - 6
+              ? viewport.bottom - 6 - rect.bottom
+              : 0;
+        if (dx !== 0 || dy !== 0) {
+          const current = getViewport();
+          void setViewport({ ...current, x: current.x + dx, y: current.y + dy }, { duration: 0 });
+        }
+      }
+    }
+  }, [frame.expanded, getViewport, inspectId, setViewport]);
 
   const onNodeClick = useCallback<NodeMouseHandler>(
     (_event, node) => {
@@ -148,48 +194,75 @@ function Canvas({ frame, dispatch }: Props) {
   );
 
   return (
-    <div className="flow-canvas" role="application" aria-label="完整流程画布">
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        edgeTypes={edgeTypes}
-        onNodesChange={onNodesChange}
-        onNodeClick={onNodeClick}
-        nodesDraggable={false}
-        nodesConnectable={false}
-        nodesFocusable
-        edgesFocusable={false}
-        elementsSelectable
-        edgesReconnectable={false}
-        deleteKeyCode={null}
-        panOnDrag
-        panOnScroll={false}
-        zoomOnScroll
-        zoomOnPinch
-        zoomOnDoubleClick={false}
-        preventScrolling
-        minZoom={0.2}
-        maxZoom={1.6}
-        fitView
-        fitViewOptions={{ padding: 0.16 }}
-        proOptions={{ hideAttribution: false }}
-        ariaLabelConfig={ariaLabelConfig}
-        defaultEdgeOptions={{ animated: false }}
-      >
-        <Background gap={16} size={1} color="#d2dcdb" />
-      </ReactFlow>
-      <button type="button" className="fit-view-btn" onClick={fitCanvas}>
-        适应画布
-      </button>
-    </div>
+    <section className="workspace-pane" aria-label="只读工作流画布">
+      <div className="flow-toolbar">
+        <div className="flow-legend">
+          <strong>工作流拓扑</strong>
+          <span className="sample is-main" />
+          主路径
+          <span className="sample is-condition" />
+          条件
+          <span className="sample is-taken" />
+          已走
+          <span className="sample is-active" />
+          活动
+          <span className="sample is-source" />
+          知识来源
+        </div>
+        <div className="flow-view-tools">
+          <button type="button" aria-label="缩小画布" onClick={() => { void zoomOut({ duration: 0 }).then(() => setZoom(getZoom())); }}>
+            −
+          </button>
+          <output aria-label="缩放比例">{Math.round(zoom * 100)}%</output>
+          <button type="button" aria-label="放大画布" onClick={() => { void zoomIn({ duration: 0 }).then(() => setZoom(getZoom())); }}>
+            ＋
+          </button>
+          <button type="button" onClick={fitCanvas}>
+            适应画布
+          </button>
+        </div>
+      </div>
+      <div className="flow-canvas" ref={canvasRef} role="application" aria-label="完整流程画布">
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          onNodesChange={onNodesChange}
+          onNodeClick={onNodeClick}
+          onMove={(_event, viewport) => setZoom(viewport.zoom)}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          nodesFocusable
+          edgesFocusable={false}
+          elementsSelectable
+          edgesReconnectable={false}
+          deleteKeyCode={null}
+          panOnDrag
+          panOnScroll={false}
+          zoomOnScroll
+          zoomOnPinch
+          zoomOnDoubleClick={false}
+          preventScrolling
+          minZoom={0.2}
+          maxZoom={1.6}
+          fitView
+          fitViewOptions={{ padding: 0.04 }}
+          proOptions={{ hideAttribution: false }}
+          ariaLabelConfig={ariaLabelConfig}
+          defaultEdgeOptions={{ animated: false }}
+        >
+          <Background gap={16} size={1} color="#d5dde8" />
+        </ReactFlow>
+      </div>
+    </section>
   );
 }
 
-export function GraphPanel({ frame, dispatch }: Props) {
+export function GraphPanel({ frame, dispatch, inspectId }: Props) {
   return (
     <ReactFlowProvider>
-      <Canvas frame={frame} dispatch={dispatch} />
+      <Canvas frame={frame} dispatch={dispatch} inspectId={inspectId} />
     </ReactFlowProvider>
   );
 }

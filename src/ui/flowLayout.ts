@@ -1,14 +1,13 @@
 import type { OfflineStepId, OnlineStepId, StepId } from "../types/contract";
 
-export const NODE_WIDTH = 128;
-export const NODE_HEIGHT = 64;
-export const GROUP_PAD_X = 16;
-export const GROUP_PAD_Y = 48;
-export const GROUP_PAD_BOTTOM = 18;
-export const NODE_GAP_X = 18;
-export const NODE_GAP_Y = 20;
-export const GROUP_GAP_X = 36;
-export const GROUP_GAP_Y = 64;
+export const NODE_WIDTH = 116;
+export const NODE_HEIGHT = 54;
+export const NODE_PITCH_X = 138;
+export const NODE_GAP_X = NODE_PITCH_X - NODE_WIDTH;
+export const GROUP_PAD_Y = 30;
+export const GROUP_GAP_Y = 8;
+export const DIAGRAM_WIDTH = 1136;
+export const DIAGRAM_HEIGHT = 610;
 
 export interface Point {
   x: number;
@@ -24,25 +23,23 @@ export interface GroupBox {
   height: number;
 }
 
-function rowWidth(count: number): number {
-  return GROUP_PAD_X * 2 + count * NODE_WIDTH + (count - 1) * NODE_GAP_X;
-}
-
-function groupHeight(rows = 1): number {
-  return GROUP_PAD_Y + rows * NODE_HEIGHT + (rows - 1) * NODE_GAP_Y + GROUP_PAD_BOTTOM;
+export interface NoteBox {
+  id: string;
+  text: string;
+  x: number;
+  y: number;
+  tone?: "route" | "warn" | "purple";
 }
 
 function placeRow(
   ids: readonly StepId[],
   originX: number,
   originY: number,
+  step: number,
 ): Record<string, Point> {
   const placed: Record<string, Point> = {};
   ids.forEach((id, index) => {
-    placed[id] = {
-      x: originX + GROUP_PAD_X + index * (NODE_WIDTH + NODE_GAP_X),
-      y: originY + GROUP_PAD_Y,
-    };
+    placed[id] = { x: originX + step * index, y: originY };
   });
   return placed;
 }
@@ -51,61 +48,32 @@ const I_STEPS: readonly OnlineStepId[] = ["I1", "I2", "I3"];
 const P_STEPS: readonly OnlineStepId[] = ["P1", "P2", "P3", "P4"];
 const T_STEPS: readonly OnlineStepId[] = ["T1", "T2", "T3", "T4"];
 const R_STEPS: readonly OnlineStepId[] = ["R1", "R2", "R3", "R4", "R5", "R6"];
-const M_STEPS: readonly OnlineStepId[] = ["M1", "M2", "M3", "M4"];
-const G_TOP: readonly OnlineStepId[] = ["G1", "G2", "G3", "G4"];
-const G_BOTTOM: readonly OnlineStepId[] = ["G5", "G6", "G7", "G8"];
+const M_TAIL: readonly OnlineStepId[] = ["M2", "M3", "M4"];
+const G_STEPS: readonly OnlineStepId[] = ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"];
 const V_STEPS: readonly OnlineStepId[] = ["V1", "V2", "V3"];
 const K_STEPS: readonly OfflineStepId[] = ["K1", "K2", "K3", "K4", "K5"];
 
-const ROW1_Y = 0;
-const T_Y = 0;
-const R_Y = T_Y + groupHeight() + GROUP_GAP_Y;
-const K_Y = R_Y + groupHeight() + GROUP_GAP_Y;
-const ROW2_Y = K_Y + groupHeight() + GROUP_GAP_Y;
-
-const I_X = 0;
-const P_X = I_X + rowWidth(3) + GROUP_GAP_X;
-const TR_X = P_X + rowWidth(4) + GROUP_GAP_X;
-
-const M_X = 0;
-const G_X = M_X + rowWidth(4) + GROUP_GAP_X;
-const V_X = G_X + rowWidth(4) + GROUP_GAP_X;
-
 export const FLOW_GROUPS: readonly GroupBox[] = [
-  { id: "group-I", title: "01 接收问题", x: I_X, y: ROW1_Y, width: rowWidth(3), height: groupHeight() },
-  { id: "group-P", title: "02 识别与路由", x: P_X, y: ROW1_Y, width: rowWidth(4), height: groupHeight() },
-  { id: "group-T", title: "03A 查询单据", x: TR_X, y: T_Y, width: rowWidth(4), height: groupHeight() },
-  { id: "group-R", title: "03B 检索制度", x: TR_X, y: R_Y, width: rowWidth(6), height: groupHeight() },
-  {
-    id: "group-K",
-    title: "旁路 · 离线建库（提问前已完成，不计入在线播放）",
-    x: TR_X,
-    y: K_Y,
-    width: rowWidth(6),
-    height: groupHeight(),
-  },
-  { id: "group-M", title: "04 合并与计算", x: M_X, y: ROW2_Y, width: rowWidth(4), height: groupHeight() },
-  {
-    id: "group-G",
-    title: "05 生成草稿",
-    x: G_X,
-    y: ROW2_Y,
-    width: rowWidth(4),
-    height: groupHeight(2),
-  },
-  { id: "group-V", title: "06 核验与回复", x: V_X, y: ROW2_Y, width: rowWidth(3), height: groupHeight() },
+  { id: "group-I", title: "01 接收问题 →", x: 21, y: 2, width: 410, height: 92 },
+  { id: "group-P", title: "02 识别与路由 →", x: 435, y: 2, width: 548, height: 92 },
+  { id: "group-T", title: "03A 查询单据 ←", x: 435, y: 102, width: 548, height: 92 },
+  { id: "group-R", title: "03B 检索制度 ←", x: 159, y: 202, width: 824, height: 92 },
+  { id: "group-K", title: "K 离线建库 · 提问前已完成", x: 435, y: 302, width: 686, height: 92 },
+  { id: "group-M", title: "04 汇合", x: 21, y: 202, width: 134, height: 192 },
+  { id: "group-G", title: "05 生成草稿 →", x: 21, y: 402, width: 1100, height: 92 },
+  { id: "group-V", title: "06 核验与回复 ←", x: 711, y: 502, width: 410, height: 92 },
 ];
 
 export const FLOW_POSITIONS: Record<StepId, Point> = {
-  ...placeRow(I_STEPS, I_X, ROW1_Y),
-  ...placeRow(P_STEPS, P_X, ROW1_Y),
-  ...placeRow(T_STEPS, TR_X, T_Y),
-  ...placeRow(R_STEPS, TR_X, R_Y),
-  ...placeRow(K_STEPS, TR_X, K_Y),
-  ...placeRow(M_STEPS, M_X, ROW2_Y),
-  ...placeRow(G_TOP, G_X, ROW2_Y),
-  ...placeRow(G_BOTTOM, G_X, ROW2_Y + NODE_HEIGHT + NODE_GAP_Y),
-  ...placeRow(V_STEPS, V_X, ROW2_Y),
+  ...placeRow(I_STEPS, 30, 32, NODE_PITCH_X),
+  ...placeRow(P_STEPS, 444, 32, NODE_PITCH_X),
+  ...placeRow(T_STEPS, 858, 132, -NODE_PITCH_X),
+  ...placeRow(R_STEPS, 858, 232, -NODE_PITCH_X),
+  M1: { x: 30, y: 232 },
+  ...placeRow(M_TAIL, 30, 332, NODE_PITCH_X),
+  ...placeRow(G_STEPS, 30, 432, NODE_PITCH_X),
+  ...placeRow(V_STEPS, 996, 532, -NODE_PITCH_X),
+  ...placeRow(K_STEPS, 996, 332, -NODE_PITCH_X),
 } as Record<StepId, Point>;
 
 export const FLOW_PARENT: Record<StepId, string> = {
@@ -148,6 +116,24 @@ export const FLOW_PARENT: Record<StepId, string> = {
   K5: "group-K",
 };
 
+export const FLOW_BANDS: readonly GroupBox[] = [
+  { id: "band-M-calc", title: "", x: 95, y: 323, width: 336, height: 71 },
+];
+
+export const FLOW_NOTES: readonly NoteBox[] = [
+  { id: "note-p4", text: "P4 选路", x: 997, y: 28, tone: "route" },
+  { id: "note-t-dir", text: "← 03A", x: 1000, y: 113, tone: "route" },
+  { id: "note-r-dir", text: "← 03B", x: 1000, y: 212, tone: "route" },
+  { id: "note-fork", text: "并行 / 单路", x: 1066, y: 171, tone: "route" },
+  { id: "note-m1", text: "M1 汇合", x: 52, y: 121, tone: "route" },
+  { id: "note-retry-t", text: "查询超时 · 仅重试一次", x: 678, y: 106, tone: "warn" },
+  { id: "note-retry-r", text: "证据不足 · 仅重检一次", x: 720, y: 206 },
+  { id: "note-source", text: "知识来源", x: 539, y: 306, tone: "purple" },
+  { id: "note-refuse", text: "拒绝路径", x: 64, y: 522, tone: "warn" },
+  { id: "note-refuse-path", text: "T2 授权拒绝 → M1 汇合 → V2 安全回复", x: 161, y: 522, tone: "warn" },
+  { id: "note-refuse-safe", text: "不读取同事单据，跳过草稿生成", x: 161, y: 550 },
+];
+
 export function relativePosition(stepId: StepId): Point {
   const absolute = FLOW_POSITIONS[stepId];
   const group = FLOW_GROUPS.find((item) => item.id === FLOW_PARENT[stepId]);
@@ -155,4 +141,9 @@ export function relativePosition(stepId: StepId): Point {
     return absolute;
   }
   return { x: absolute.x - group.x, y: absolute.y - group.y };
+}
+
+export function nodeCenter(stepId: StepId): Point {
+  const pos = FLOW_POSITIONS[stepId];
+  return { x: pos.x + NODE_WIDTH / 2, y: pos.y + NODE_HEIGHT / 2 };
 }

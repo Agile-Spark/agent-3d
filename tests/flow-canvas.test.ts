@@ -4,12 +4,12 @@ import { OFFLINE_GROUP } from "../src/content/chain";
 import { assembleFrame } from "../src/player/frame";
 import { createInitialState, reducePlayer } from "../src/player/reducer";
 import {
+  DIAGRAM_HEIGHT,
+  DIAGRAM_WIDTH,
   FLOW_GROUPS,
   FLOW_POSITIONS,
-  GROUP_GAP_Y,
-  GROUP_PAD_Y,
-  NODE_GAP_X,
   NODE_HEIGHT,
+  NODE_PITCH_X,
   NODE_WIDTH,
 } from "../src/ui/flowLayout";
 import { detailExtras } from "../src/ui/detailExtras";
@@ -38,13 +38,30 @@ describe("完整 React Flow 画布映射", () => {
     expect(edges.some((edge) => edge.id === "T3-T3")).toBe(true);
     expect(edges.some((edge) => edge.id === "M1-V2")).toBe(true);
     expect(edges.some((edge) => edge.id === "K5-R4")).toBe(true);
-    expect(NODE_WIDTH).toBeGreaterThanOrEqual(128);
-    expect(NODE_HEIGHT).toBeGreaterThanOrEqual(64);
-    expect(NODE_GAP_X).toBeGreaterThanOrEqual(18);
-    expect(GROUP_PAD_Y).toBeGreaterThanOrEqual(48);
+    expect(NODE_WIDTH).toBe(116);
+    expect(NODE_HEIGHT).toBe(54);
+    expect(NODE_PITCH_X).toBe(138);
+    expect(DIAGRAM_WIDTH).toBe(1136);
+    expect(DIAGRAM_HEIGHT).toBe(610);
+    expect(FLOW_POSITIONS.I1.x).toBeLessThan(FLOW_POSITIONS.I3.x);
+    expect(FLOW_POSITIONS.P1.x).toBeLessThan(FLOW_POSITIONS.P4.x);
+    expect(FLOW_POSITIONS.T1.x).toBeGreaterThan(FLOW_POSITIONS.T4.x);
+    expect(FLOW_POSITIONS.R1.x).toBeGreaterThan(FLOW_POSITIONS.R6.x);
+    expect(FLOW_POSITIONS.K1.x).toBeGreaterThan(FLOW_POSITIONS.K5.x);
+    expect(FLOW_POSITIONS.V1.x).toBeGreaterThan(FLOW_POSITIONS.V3.x);
+    expect(FLOW_POSITIONS.T1.x).toBe(FLOW_POSITIONS.R1.x);
+    expect(FLOW_POSITIONS.P4.x).toBe(FLOW_POSITIONS.T1.x);
+    expect(FLOW_POSITIONS.M1.x).toBeLessThan(FLOW_POSITIONS.R6.x);
+    expect(FLOW_POSITIONS.G1.y).toBeGreaterThan(FLOW_POSITIONS.M4.y);
+    expect(FLOW_POSITIONS.V1.y).toBeGreaterThan(FLOW_POSITIONS.G8.y);
     const retrieval = FLOW_GROUPS.find((group) => group.id === "group-R");
     const offline = FLOW_GROUPS.find((group) => group.id === "group-K");
-    expect(retrieval && offline && offline.y - (retrieval.y + retrieval.height)).toBeGreaterThanOrEqual(GROUP_GAP_Y);
+    expect(retrieval).toBeDefined();
+    expect(offline).toBeDefined();
+    if (!retrieval || !offline) {
+      throw new Error("缺少检索或离线分组");
+    }
+    expect(offline.y).toBeGreaterThan(retrieval.y);
     expect(edges.find((edge) => edge.id === "K3-R2")?.label).toBe("知识来源");
     expect(edges.find((edge) => edge.id === "K5-R4")?.label).toBe("知识来源");
   });
@@ -92,6 +109,20 @@ describe("完整 React Flow 画布映射", () => {
     expect(next.focusVisitKey).toBeNull();
     expect(next.expanded).toBe(false);
     expect(next.messages).toHaveLength(0);
+  });
+
+  it("工作流栏只映射阶段状态，ready 时六行待执行", () => {
+    const ready = assembleFrame(createInitialState("S0"));
+    expect(ready.stages).toHaveLength(6);
+    expect(ready.stages.every((stage) => stage.status === "pending")).toBe(true);
+    const parallel = frameAt("S0", 20000);
+    expect(parallel.stages.find((stage) => stage.id === 3)?.status).toBe("active");
+    expect(parallelActiveIds(parallel).sort()).toEqual(["R1", "T1"]);
+    const waiting = frameAt("S1", 17000);
+    expect(waiting.status).toBe("waiting");
+    expect(waiting.graphNodes.find((node) => node.stepId === "P3")?.status).toBe("waiting");
+    const skipped = frameAt("S2", 33000);
+    expect(skipped.stages.find((stage) => stage.id === 5)?.status).toBe("skipped");
   });
 
   it("详情补上模拟数据、前后对照和分支重试原因", () => {

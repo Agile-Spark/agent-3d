@@ -1,81 +1,154 @@
-import type { Frame, PlayerCommand } from "../types/contract";
-import { statusGlyph } from "./chainView";
+import { CHAIN_GROUPS, NODE_SPECS, OFFLINE_GROUP, isOnlineStep } from "../content/chain";
+import { STEPS } from "../content/steps";
+import type { Frame, PlayerCommand, StepId } from "../types/contract";
+import { nodeOf, statusGlyph } from "./chainView";
 import { detailExtras } from "./detailExtras";
 import { statusLabel } from "./format";
 
 interface Props {
   frame: Frame;
   dispatch: (command: PlayerCommand) => void;
+  inspectId: StepId | null;
 }
 
-export function DetailPanel({ frame, dispatch }: Props) {
+function groupMeta(stepId: StepId): { code: string; title: string } {
+  if (stepId.startsWith("K")) {
+    return { code: OFFLINE_GROUP.code, title: OFFLINE_GROUP.title };
+  }
+  const group = isOnlineStep(stepId)
+    ? CHAIN_GROUPS.find((item) => item.steps.includes(stepId))
+    : undefined;
+  return group ? { code: group.code, title: group.title } : { code: "", title: "" };
+}
+
+export function DetailPanel({ frame, dispatch, inspectId }: Props) {
   const detail = frame.detail;
-  if (!frame.expanded) {
+  const stepId = detail.stepId ?? inspectId;
+  if (!frame.expanded || !stepId) {
     return null;
   }
   const extras = detailExtras(frame);
+  const spec = NODE_SPECS[stepId];
+  const step = STEPS[stepId];
+  const group = groupMeta(stepId);
+  const graphNode = isOnlineStep(stepId) ? nodeOf(frame, stepId) : undefined;
+  const offline = stepId.startsWith("K");
+  const blocked = Boolean(detail.blockedReason) || (!offline && !detail.stepId);
+  const attempt = graphNode?.attempt ?? 1;
+  const status = blocked ? (graphNode?.status ?? "blocked") : detail.status;
+  const hasSite = !blocked && (offline || detail.outputReady || detail.status === "active" || detail.status === "waiting" || detail.status === "failed" || detail.status === "done");
+  const showCompare =
+    Boolean(frame.teachingCompare) &&
+    hasSite &&
+    ["G8", "V1", "V2"].includes(stepId);
+
   return (
-    <aside className="detail-drawer panel" aria-label="节点详情">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="serif text-lg">节点详情</h2>
-        <button type="button" className="ghost" onClick={() => dispatch({ type: "setExpanded", expanded: false })}>
-          关闭
+    <aside className="side-rail is-detail" aria-label="工作流与节点详情">
+      <div className="aside-head">
+        <h2>节点详情</h2>
+        <button
+          type="button"
+          className="back-rail"
+          aria-label="关闭节点详情，返回工作流，Esc"
+          onClick={() => dispatch({ type: "setExpanded", expanded: false })}
+        >
+          返回工作流
         </button>
       </div>
-      <h3 className="mb-2 font-semibold">{detail.title}</h3>
-      <p className="mb-2 text-sm">
-        {statusGlyph(detail.status)} {statusLabel(detail.status)}
-      </p>
-      <p className="mb-3 text-sm leading-6">{detail.explanation}</p>
-      <dl className="space-y-2 text-sm">
-        <div>
-          <dt className="text-xs text-[#6b5a40]">输入</dt>
-          <dd>{detail.input}</dd>
+      <div className="detail-identity">
+        <div className="muted">
+          {offline ? "提问前已完成 · " : `${group.code} / `}
+          {group.title}
         </div>
-        <div>
-          <dt className="text-xs text-[#6b5a40]">动作</dt>
-          <dd>{detail.action}</dd>
+        <div className="detail-title-line">
+          <b>
+            <code>{stepId}</code> {spec.title}
+          </b>
+          <span>
+            {offline ? "▣" : statusGlyph(status)} {offline ? "离线" : statusLabel(status)}
+            {!offline && hasSite ? ` · 第 ${attempt} 次` : ""}
+          </span>
         </div>
-        <div>
-          <dt className="text-xs text-[#6b5a40]">输出</dt>
-          <dd>{detail.output}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-[#6b5a40]">下一步及原因</dt>
-          <dd>{detail.destination}</dd>
-        </div>
-      </dl>
-      <div className="mt-3">
-        <div className="text-xs text-[#6b5a40]">状态变化</div>
-        <ul className="list-disc pl-5 text-sm">
-          {detail.stateChanges.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
       </div>
-      <div className="mt-3">
-        <div className="text-xs text-[#6b5a40]">模拟数据</div>
-        <ul className="list-disc pl-5 text-sm">
-          {extras.simulatedData.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      </div>
-      <div className="mt-3">
-        <div className="text-xs text-[#6b5a40]">前后对照</div>
-        <ul className="list-disc pl-5 text-sm">
-          {extras.beforeAfter.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      </div>
-      <div className="mt-3">
-        <div className="text-xs text-[#6b5a40]">分支和重试原因</div>
-        <ul className="list-disc pl-5 text-sm">
-          {extras.branchRetry.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
+      <div className="detail-body" tabIndex={0} role="region" aria-label={`${spec.title}详情，可上下滚动`}>
+        {showCompare && frame.teachingCompare ? (
+          <p className="detail-compare">
+            已拦截 草稿 {frame.teachingCompare.wrongValue} 元 → 核对后 {frame.teachingCompare.correctValue} 元
+          </p>
+        ) : null}
+
+        {blocked ? (
+          <>
+            <p className="detail-warning">{detail.blockedReason ?? graphNode?.explanation ?? "当前不能查看本轮现场。"}</p>
+            <dl>
+              <dt>输出</dt>
+              <dd>—</dd>
+            </dl>
+            <p className="muted">没有执行现场，播放位置保持不变。</p>
+            <h3>节点职责定义</h3>
+            <p>{step.explanation}</p>
+            <ol>
+              {spec.ops.map((op) => (
+                <li key={op.label}>
+                  {op.label}
+                  {op.fork ? <div className="fork">{op.fork.join(" · ")}</div> : null}
+                </li>
+              ))}
+            </ol>
+            <div className="rule">
+              <b>判断规则</b>
+              {spec.judge}
+            </div>
+            <p className="muted">以上是节点职责定义，不是本轮已经执行的结果。</p>
+          </>
+        ) : (
+          <>
+            <h3>节点职责</h3>
+            <p>{detail.explanation}</p>
+            <ol>
+              {spec.ops.map((op) => (
+                <li key={op.label}>
+                  {op.label}
+                  {op.fork ? <div className="fork">{op.fork.join(" · ")}</div> : null}
+                </li>
+              ))}
+            </ol>
+            <div className="rule">
+              <b>判断规则</b>
+              {spec.judge}
+            </div>
+            <h3>{offline ? "离线准备" : "本轮现场"}</h3>
+            <dl>
+              <dt>输入</dt>
+              <dd>{detail.input}</dd>
+              <dt>动作</dt>
+              <dd>{detail.action}</dd>
+              <dt>输出</dt>
+              <dd>{detail.output}</dd>
+              <dt>流向</dt>
+              <dd>{detail.destination}</dd>
+            </dl>
+            <h3>状态变更</h3>
+            <ul>
+              {extras.beforeAfter.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+            <h3>分支与重试原因</h3>
+            <ul>
+              {extras.branchRetry.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+            <h3>模拟数据</h3>
+            <ul>
+              {extras.simulatedData.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+            <p className="muted">{offline ? "离线旁路不改变在线播放位置。" : "仅展示当前停点已经可见的信息。"}</p>
+          </>
+        )}
       </div>
     </aside>
   );
