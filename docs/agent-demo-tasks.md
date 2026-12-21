@@ -48,7 +48,7 @@
 | --- | --- | --- | --- | --- |
 | D14 | 前端 / `ui/shell`、`ui/controls` | D01、D02 | 桌面三栏、六情景示例卡、常驻“模拟演示”、发送与播放条；含总览/展开、前后步、拖动、0.5×/1×/2×、重播及各态可用性 | — / 已完成 / `src/App.tsx`、`src/ui/Controls.tsx`；浏览器 Q10、Q18、Q19 见 [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
 | D15 | 前端 / `ui/graph` | D01、D02 | 固定六阶段、SVG 条件边与可聚焦节点；同时显示并行进度、等待原因、失败及跳过，图标配文字；可选具体执行实例 | — / 已完成 / `src/ui/GraphPanel.tsx`；Q10 20 秒双轨、Q17 重试实例、Q18 活动换焦见 [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
-| D16 | 前端 / `ui/detail` | D01、D02 | 32 步共用输入→动作→输出→去向卡、状态变化和 `localProgress`；输出按事件揭示，未选及被阻断步骤只解释原因 | — / 已完成 / `src/ui/DetailPanel.tsx` 渲染 `localProgress`；Q10 32 秒详情卡见 [`docs/qa/q10-32s-retest.png`](./qa/q10-32s-retest.png) |
+| D16 | 前端 / `ui/detail` | D01、D02 | 32 步共用输入→动作→输出→去向卡、状态变化和 `localProgress`；输出按事件揭示，未选及被阻断步骤只解释原因 | — / 已完成 / Q10 32 秒详情卡见 [`docs/qa/q10-32s-retest.png`](./qa/q10-32s-retest.png)；2026-12-21 详情改为输入信息/执行的逻辑介绍/技术实现/输出结果四段，37 步技术实现见 `src/content/chain.ts` 与 `src/ui/detailExtras.ts`，回归见 `tests/t23-node-detail.test.ts` |
 | D17 | 前端 / `ui/chat`、`ui/evidence` | D01、D02 | 员工消息、S1 补充、分句交付与可点击断言；按 `claimId` 打开事实与来源，关闭原位返回；无草稿、无字符串猜链接 | — / 已完成 / `src/ui/ChatPanel.tsx`；Q14 断言反查与关闭不跳时见 [docs/qa/q10-q20-browser-run.md](./qa/q10-q20-browser-run.md) |
 | D18 | 集成 / 应用入口 | D13、D14、D15、D16、D17、Q02、Q03、Q04、Q05、Q06、Q07、Q08 | 替换样例，接入真实计划、投影、时钟、四面板与命令；交付可运行原型与启动说明，供 Q09 逐条试跑 | — / 已完成 / `src/App.tsx`、`README.md`；Q02–Q08 已按验收单补断言并通过；Q09 见 [docs/q09-browser-run.md](./q09-browser-run.md) |
 

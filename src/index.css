@@ -589,6 +589,38 @@ button:focus-visible,
   padding: 8px 10px;
 }
 
+.detail-section + .detail-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e4eaf2;
+}
+
+.detail-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.detail-section p {
+  margin: 0 0 8px;
+}
+
+.detail-section-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #eaf1fb;
+  color: #1e4f9c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .play-bar {
   display: flex;
   align-items: center;
